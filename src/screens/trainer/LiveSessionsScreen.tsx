@@ -1607,7 +1607,8 @@ function InvoicesTab({
     setPaying(inv.id);
     const toPaid = inv.status !== "paid";
     let error: { message: string } | null = null;
-    if (toPaid && inv.status === "draft") {
+    // Not sent yet (a draft, or paid without sending): bring it up to date first (0243).
+    if (toPaid && !inv.sent_at) {
       ({ error } = await rebuildInvoice(inv));
     }
     if (!error) ({ error } = await supabase.rpc("set_session_invoice_paid", { p_id: inv.id, p_paid: toPaid }));
@@ -1914,9 +1915,6 @@ function InvoiceModal({
                     <Text style={styles.buttonText}>{inApp ? `Send to ${clientName.split(" ")[0]}` : "Mark as sent"}</Text>
                   )}
                 </Pressable>
-                <Pressable style={styles.outline} onPress={rebuild} disabled={!!busy}>
-                  {busy === "rebuild" ? <ActivityIndicator color={themeText(BRAND_GOLD)} /> : <Text style={styles.outlineText}>Update with my latest changes</Text>}
-                </Pressable>
                 {pair ? (
                   <Pressable style={styles.outline} onPress={() => setOne(!pair.one_invoice)} disabled={!!busy}>
                     {busy === "pair" ? (
@@ -1931,6 +1929,12 @@ function InvoiceModal({
                   </Pressable>
                 ) : null}
               </>
+            ) : null}
+            {/* Paid but never sent still updates (GRIZZ, 2026-11-29: the amount didn't change until he flipped Paid off and on). */}
+            {!invoice.sent_at ? (
+              <Pressable style={styles.outline} onPress={rebuild} disabled={!!busy}>
+                {busy === "rebuild" ? <ActivityIndicator color={themeText(BRAND_GOLD)} /> : <Text style={styles.outlineText}>Update with my latest changes</Text>}
+              </Pressable>
             ) : null}
             <View style={styles.actions}>
               <Pressable style={[styles.outline, { flex: 1, marginTop: 0 }]} onPress={whatsapp}>
