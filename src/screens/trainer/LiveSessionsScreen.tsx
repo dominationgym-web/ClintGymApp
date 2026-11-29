@@ -1551,7 +1551,9 @@ function InvoicesTab({
   onChanged: () => void;
 }) {
   const { trainer } = useAuth();
-  const [month, setMonth] = useState(monthStart(new Date()));
+  // From the 28th it opens on next month: paid-in-advance invoices are made
+  // then, so trainers get paid on time (GRIZZ, 2026-11-29).
+  const [month, setMonth] = useState(() => (new Date().getDate() >= 28 ? shiftMonth(monthStart(new Date()), 1) : monthStart(new Date())));
   const [rows, setRows] = useState<SessionInvoice[]>([]);
   const [open, setOpen] = useState<SessionInvoice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1669,7 +1671,7 @@ function InvoicesTab({
   return (
     <>
       <Text style={styles.helper}>
-        Invoices are made on the 1st and you get a notification. Check them, then tap Send all. Flip Paid when the money comes in. Not paid by the 14th? Their sessions go on hold by themselves until you flip Paid.
+        Paid-in-advance invoices for next month are made on the 28th (paid-after ones on the 1st) and you get a notification. Check them, then tap Send all. Flip Paid when the money comes in. Not paid by the 14th? Their sessions go on hold by themselves until you flip Paid.
       </Text>
       {toSend.length ? (
         <Pressable style={styles.button} onPress={sendAll} disabled={sending}>
