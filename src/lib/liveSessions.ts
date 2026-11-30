@@ -530,6 +530,15 @@ export function jointNote(l: InvoiceLine, currency: BillingCurrency | null | und
   return "";
 }
 
+/** "Coach away Thu 26 Nov" / "Daniel away 15 Dec to 31 Dec" (GRIZZ, 2026-11-30: away dates for me and for them). */
+export function awayLines(inv: SessionInvoice): string[] {
+  const day = (d: string) => dayLabel(`${d}T12:00:00`);
+  return (inv.away ?? []).map((a) => {
+    const when = a.from === a.until ? day(a.from) : `${day(a.from)} to ${day(a.until)}`;
+    return a.who === "coach" ? `Coach away ${when}${a.name ? ` (${a.name})` : ""}` : `${a.name ?? "Client"} away ${when}`;
+  });
+}
+
 export function invoiceText(inv: SessionInvoice, clientName: string, coachName: string, opts: InvoiceTextOptions = { style: "whatsapp" }): string {
   const b = (t: string) => (opts.style === "whatsapp" ? `*${t}*` : t.toUpperCase());
   const lines = [...inv.lines].sort((a, x) => a.at.localeCompare(x.at));
@@ -564,6 +573,7 @@ export function invoiceText(inv: SessionInvoice, clientName: string, coachName: 
     ...(people.length > 1
       ? people.flatMap((p, i) => [...(i ? [""] : []), b(`${p.who} · ${sessionMoney(p.total, inv.currency)}`), ...p.lines.map(row)])
       : lines.map(row)),
+    ...(awayLines(inv).length ? ["", b("Away"), ...awayLines(inv)] : []),
     "",
     ...(counts ? [counts, ""] : []),
     `Sessions: ${sessionMoney(inv.charged, inv.currency)}`,

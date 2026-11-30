@@ -1451,9 +1451,12 @@ export type SessionInvoice = {
   status: "draft" | "sent" | "paid";
   sent_at: string | null;
   paid_at: string | null;
+  /** Coach holidays and the client's away times, this month and last (0245). */
+  away?: InvoiceAway[];
   created_at: string;
   updated_at: string;
 };
+export type InvoiceAway = { who: "coach" | "client"; name: string | null; from: string; until: string };
 /** Two people who train together, set up once (0224). Side a/b: an app client, or a calendar name. */
 export type SessionPair = {
   id: string;

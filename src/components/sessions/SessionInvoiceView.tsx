@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import Pressable from "@/components/Pressable";
 import { BRAND_GOLD } from "@/lib/brand";
-import { KIND_STYLE, billingLabel, clockLabel, dayLabel, invoicePeople, jointNote, kindDetail, monthLabel, sessionMoney } from "@/lib/liveSessions";
+import { KIND_STYLE, awayLines, billingLabel, clockLabel, dayLabel, invoicePeople, jointNote, kindDetail, monthLabel, sessionMoney } from "@/lib/liveSessions";
 import type { InvoiceLine, SessionInvoice } from "@/types/database";
 import SessionProofModal from "@/components/sessions/SessionProofModal";
 import { themeBg, themeText, themedStyles } from "@/lib/theme";
@@ -82,6 +82,17 @@ export default function SessionInvoiceView({ invoice, who }: { invoice: SessionI
         </View>
       ))}
 
+      {awayLines(invoice).length ? (
+        <View style={styles.awayBox}>
+          <Text style={styles.awayTitle}>✈️ Away</Text>
+          {awayLines(invoice).map((t, i) => (
+            <Text key={`${i}-${t}`} style={styles.awayText}>
+              {t}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+
       <View style={styles.totals}>
         <Row label="Sessions" value={sessionMoney(invoice.charged, invoice.currency)} />
         {invoice.credited ? <Row label="Credits" value={`-${sessionMoney(invoice.credited, invoice.currency)}`} /> : null}
@@ -126,6 +137,9 @@ const styles = themedStyles({
   totalValue: { color: "#CBD5E1", fontSize: 14 },
   strong: { color: BRAND_GOLD, fontSize: 17, fontWeight: "800" },
   key: { color: "#64748B", fontSize: 12, marginTop: 10, lineHeight: 17 },
+  awayBox: { backgroundColor: "#1E293B", borderRadius: 8, padding: 10, marginTop: 6, gap: 2 },
+  awayTitle: { color: "#fff", fontSize: 14, fontWeight: "700", marginBottom: 2 },
+  awayText: { color: "#CBD5E1", fontSize: 13 },
   person: { flexDirection: "row", justifyContent: "space-between", marginTop: 10, marginBottom: 6 },
   personName: { color: BRAND_GOLD, fontSize: 15, fontWeight: "800" },
   personTotal: { color: "#CBD5E1", fontSize: 14, fontWeight: "700" },
