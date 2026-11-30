@@ -24,3 +24,14 @@ export function groupCatchUps<T extends { s: Pick<LiveSession, "client_id" | "gu
   }
   return groups;
 }
+
+/**
+ * A missed session still owed a catch-up: kept for one (charge makeup), not
+ * booked yet. The trainer's Catch-ups to book list and the client's own
+ * count both use this, so they always match (GRIZZ 2026-11-30).
+ */
+export const isCatchUpOwed = (s: Pick<LiveSession, "charge" | "makeup_session_id" | "status">) =>
+  s.charge === "makeup" && !s.makeup_session_id && (s.status === "cancelled" || s.status === "no_show");
+
+/** How far back both sides look for catch-ups owed (the trainer's screen loads 92 days). */
+export const CATCH_UP_LOOKBACK_DAYS = 92;

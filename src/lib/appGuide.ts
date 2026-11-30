@@ -227,6 +227,7 @@ export const CLIENT_APP_GUIDE: AppGuide = {
         "Agreement: read the session agreement (your fee, sessions a week, cancellation rule and billing), tick that you agree and type your name to sign. If your coach changes the terms you're asked to sign again.",
         "Sessions: your next sessions. Can't make one? Tap Can't make it. Before you cancel, the app tells you how much notice you're giving and whether it will still be charged. Your coach is told straight away.",
         "After a session your coach marks it done and you get a notification: tap ✓ Yes, I trained. If it didn't happen, tap No and your coach is asked to check.",
+        "🔁 Catch-ups: missed a session that's getting a catch-up (you cancelled in time, were away, or your coach cancelled)? The top of Sessions shows how many catch-ups you're owed, the same list your coach sees. Tap it to see which sessions they're for, the day each one should be done by, and any already booked. Catch-ups are free.",
         "Month: every session on a calendar. Gold is trained, red a late cancellation or no-show, green cancelled in time, 🔁 a catch-up, blue cancelled by your coach.",
         "🌴 Your coach's holidays: when your coach is going away you get a message, a blue 🌴 card on Today, My sessions and your training calendar until they're back, and a reminder the day before. Sessions in that time still count, and your coach finds you free catch-up times.",
         "Invoices: your coach's monthly invoice with every session listed, and any credits. Tap Send proof of payment once you've paid.",

@@ -38,6 +38,8 @@ import type { ClientStackParamList } from "@/navigation/types";
 import type { LiveSession, RegularTime, SessionAgreement, SessionInvoice, SessionPlan, SessionSettings } from "@/types/database";
 import { themeBg, themeText, themedStyles } from "@/lib/theme";
 import { CatchUpTag } from "@/components/sessions/CatchUpTag";
+import ClientCatchUpsCard from "@/components/sessions/ClientCatchUpsCard";
+import { CATCH_UP_LOOKBACK_DAYS, isCatchUpOwed } from "@/lib/catchUpGroups";
 import { useStepBack } from "@/hooks/useStepBack";
 import SafeBottom from "@/components/SafeBottom";
 import CoachHolidayBanner from "@/components/CoachHolidayBanner";
@@ -60,6 +62,7 @@ export default function MySessionsScreen() {
   const [coachPhone, setCoachPhone] = useState<string | null>(null);
   const [sessions, setSessions] = useState<LiveSession[]>([]);
   const [invoices, setInvoices] = useState<SessionInvoice[]>([]);
+  const [owed, setOwed] = useState<LiveSession[]>([]);
   const [month, setMonth] = useState(monthStart(new Date()));
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -74,13 +77,29 @@ export default function MySessionsScreen() {
     if (!client) return;
     const from = new Date(Math.min(new Date(`${shiftMonth(month, -1)}T00:00:00`).getTime(), Date.now() - 14 * 86400000)).toISOString();
     const to = new Date(`${shiftMonth(month, 2)}T00:00:00`).toISOString();
-    const [p, a, ls, inv, t] = await Promise.all([
+    // Catch-ups owed, looked up as far back as the coach's own list (only
+    // this coach's: never another trainer's sessions).
+    const owedFrom = new Date(Date.now() - CATCH_UP_LOOKBACK_DAYS * 86400000).toISOString();
+    const [p, a, ls, inv, t, ow] = await Promise.all([
       supabase.from("session_plans").select("*").eq("client_id", client.id).maybeSingle(),
       supabase.from("session_agreements").select("*").eq("client_id", client.id).order("signed_at", { ascending: false }).limit(1),
       supabase.from("live_sessions").select("*").eq("client_id", client.id).gte("starts_at", from).lt("starts_at", to).order("starts_at"),
       supabase.from("session_invoices").select("*").eq("client_id", client.id).order("month", { ascending: false }),
       client.trainer_id ? supabase.from("trainers").select("name, business_name, phone").eq("id", client.trainer_id).maybeSingle() : Promise.resolve({ data: null }),
+      client.trainer_id
+        ? supabase
+            .from("live_sessions")
+            .select("*")
+            .eq("client_id", client.id)
+            .eq("trainer_id", client.trainer_id)
+            .eq("charge", "makeup")
+            .is("makeup_session_id", null)
+            .in("status", ["cancelled", "no_show"])
+            .gte("starts_at", owedFrom)
+            .order("starts_at")
+        : Promise.resolve({ data: [] as LiveSession[] }),
     ]);
+    setOwed(((ow.data ?? []) as LiveSession[]).filter(isCatchUpOwed));
     setPlan(p.data ?? null);
     setSigned(a.data?.[0] ?? null);
     setSessions((ls.data ?? []).filter((s) => s.status !== "removed"));
@@ -140,7 +159,7 @@ export default function MySessionsScreen() {
             </Pressable>
           ) : null}
           {tab === "sessions" || tab === "month" ? <CoachHolidayBanner holidays={holidays} /> : null}
-          {tab === "sessions" && <SessionsTab sessions={sessions} plan={plan} coach={coach} onChanged={load} />}
+          {tab === "sessions" && <SessionsTab sessions={sessions} owed={owed} plan={plan} coach={coach} onChanged={load} />}
           {tab === "month" && <MonthTab month={month} onMonth={setMonth} sessions={sessions} holidays={holidays} />}
           {tab === "invoices" && <InvoicesTab invoices={invoices} paidForYou={!!plan.paid_by} />}
           {tab === "agreement" && (
@@ -152,12 +171,13 @@ export default function MySessionsScreen() {
   );
 }
 
-function SessionsTab({ sessions, plan, coach, onChanged }: { sessions: LiveSession[]; plan: SessionPlan; coach: string; onChanged: () => void }) {
+function SessionsTab({ sessions, owed, plan, coach, onChanged }: { sessions: LiveSession[]; owed: LiveSession[]; plan: SessionPlan; coach: string; onChanged: () => void }) {
   const now = new Date();
   const [busy, setBusy] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<LiveSession | null>(null);
   const toConfirm = sessions.filter((s) => s.status === "done" && !s.client_confirmed_at && !s.client_disputed_at);
   const upcoming = sessions.filter((s) => s.status === "booked" && new Date(s.starts_at) > now);
+  const bookedCatchUps = upcoming.filter((s) => s.makeup_for && s.trainer_id === plan.trainer_id);
   const recent = sessions
     .filter((s) => new Date(s.starts_at) <= now && s.status !== "booked")
     .slice(-6)
@@ -180,6 +200,7 @@ function SessionsTab({ sessions, plan, coach, onChanged }: { sessions: LiveSessi
 
   return (
     <>
+      <ClientCatchUpsCard owed={owed.filter((s) => s.trainer_id === plan.trainer_id)} booked={bookedCatchUps} />
       {toConfirm.length ? <Text style={styles.sectionTitle}>Did you train?</Text> : null}
       {toConfirm.map((s) => (
         <View key={s.id} style={[styles.row, { borderLeftColor: themeBg(BRAND_GOLD) }]}>
