@@ -27,6 +27,7 @@ import DiaryPeople from "@/components/sessions/DiaryPeople";
 import PairsSection from "@/components/sessions/PairsSection";
 import { firstName, invoicePair, invoiceSide, invoiceTitle, pairOf, pairPayer, pairSides, pairTitle } from "@/lib/sessionPairs";
 import CatchUpRows from "@/components/sessions/CatchUpRows";
+import { CATCH_UP_LOOKBACK_DAYS, isCatchUpOwed } from "@/lib/catchUpGroups";
 import PublicHolidayCheck from "@/components/sessions/PublicHolidayCheck";
 import { catchUpCharge, type CatchUpCharge } from "@/lib/catchUpPrice";
 import AddDiaryPersonModal from "@/components/sessions/AddDiaryPersonModal";
@@ -163,7 +164,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
 
   const load = useCallback(async () => {
     if (!trainer) return;
-    const from = new Date(Math.min(new Date(`${shiftMonth(month, -1)}T00:00:00`).getTime(), Date.now() - 92 * 86400000)).toISOString();
+    const from = new Date(Math.min(new Date(`${shiftMonth(month, -1)}T00:00:00`).getTime(), Date.now() - CATCH_UP_LOOKBACK_DAYS * 86400000)).toISOString();
     const to = new Date(`${shiftMonth(month, 2)}T00:00:00`).toISOString();
     const [s, p, a, c, ls, d, aw, st, pr] = await Promise.all([
       supabase.from("session_settings").select("*").eq("trainer_id", trainer.id).maybeSingle(),
@@ -219,7 +220,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
   const todo = sessions.filter((s) => needsSorting(s, now));
   // Cleared by the trainer for these terms: no signature needed (0191, GRIZZ 2026-11-04).
   const unsigned = plans.filter((p) => p.active && !agreementCurrent(signed[p.client_id], p) && !agreementCurrent(p.agreement_cleared, p));
-  const catchUps = sessions.filter((s) => s.charge === "makeup" && !s.makeup_session_id && (s.status === "cancelled" || s.status === "no_show"));
+  const catchUps = sessions.filter(isCatchUpOwed);
 
   const tabs: ScreenTab<Tab>[] = [
     { key: "todo", label: only ? "Today" : "To do", icon: "checkbox", dot: todo.length || catchUps.length ? "#F59E0B" : null },

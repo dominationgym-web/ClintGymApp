@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupCatchUps } from "./catchUpGroups";
+import { groupCatchUps, isCatchUpOwed } from "./catchUpGroups";
 
 const r = (id: string, client_id: string | null, guest_name: string | null = null) => ({ id, s: { client_id, guest_name } });
 
@@ -14,5 +14,19 @@ describe("groupCatchUps", () => {
   });
   it("keeps an app client apart from a diary name", () => {
     expect(groupCatchUps([r("1", "jade"), r("2", null, "jade")])).toHaveLength(2);
+  });
+});
+
+describe("isCatchUpOwed", () => {
+  const base = { charge: "makeup" as const, makeup_session_id: null, status: "cancelled" as const };
+  it("counts a kept-for-catch-up cancellation or no-show not yet booked", () => {
+    expect(isCatchUpOwed(base)).toBe(true);
+    expect(isCatchUpOwed({ ...base, status: "no_show" })).toBe(true);
+  });
+  it("leaves out booked, credited and charged ones", () => {
+    expect(isCatchUpOwed({ ...base, makeup_session_id: "x" })).toBe(false);
+    expect(isCatchUpOwed({ ...base, charge: "credit" })).toBe(false);
+    expect(isCatchUpOwed({ ...base, charge: "charge" })).toBe(false);
+    expect(isCatchUpOwed({ ...base, status: "booked" })).toBe(false);
   });
 });
