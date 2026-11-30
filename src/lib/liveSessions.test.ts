@@ -170,6 +170,11 @@ describe("invoiceText", () => {
     ],
   } as unknown as SessionInvoice;
 
+  it("says how many catch-ups are still owed, only when there are some", () => {
+    expect(invoiceText(inv, "Nancy", "GRIZZ", { style: "whatsapp", catchUpsOwed: 2 }).split("\n")).toContain("*🔁 Catch-ups still owed: 2*");
+    expect(invoiceText(inv, "Nancy", "GRIZZ", { style: "whatsapp" })).not.toContain("Catch-ups still owed");
+  });
+
   it("lays out every session with its colour, the counts and the total for WhatsApp", () => {
     const rows = invoiceText(inv, "Nancy", "GRIZZ", { style: "whatsapp", payTo: [{ label: "Bank", value: "FNB" }] }).split("\n");
     expect(rows.slice(0, 3)).toEqual(["*INVOICE · October 2026*", "From: GRIZZ", "To: Nancy"]);
