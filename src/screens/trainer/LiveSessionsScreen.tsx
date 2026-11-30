@@ -28,6 +28,7 @@ import PairsSection from "@/components/sessions/PairsSection";
 import { firstName, invoicePair, invoiceSide, invoiceTitle, pairOf, pairPayer, pairSides, pairTitle } from "@/lib/sessionPairs";
 import CatchUpRows from "@/components/sessions/CatchUpRows";
 import { CATCH_UP_LOOKBACK_DAYS, isCatchUpOwed } from "@/lib/catchUpGroups";
+import { useCatchUpsOwed } from "@/lib/catchUpsOwedQuery";
 import PublicHolidayCheck from "@/components/sessions/PublicHolidayCheck";
 import { catchUpCharge, type CatchUpCharge } from "@/lib/catchUpPrice";
 import AddDiaryPersonModal from "@/components/sessions/AddDiaryPersonModal";
@@ -1840,6 +1841,8 @@ function InvoiceModal({
 }) {
   const { trainer } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
+  // Catch-ups still owed go on the sent invoice too (GRIZZ 2026-11-30).
+  const owed = useCatchUpsOwed(invoice?.trainer_id, invoice?.client_id, invoice?.client_id ? null : invoice?.guest_name);
   if (!invoice) return null;
   const coach = trainer?.business_name?.trim() || trainer?.name || "Your coach";
 
@@ -1888,14 +1891,15 @@ function InvoiceModal({
     );
   };
   const payTo = eftRows(trainer?.eft_details);
+  const catchUpsOwed = owed?.length ?? 0;
   const whatsapp = () => {
-    const text = invoiceText(invoice, clientName, coach, { style: "whatsapp", payTo });
+    const text = invoiceText(invoice, clientName, coach, { style: "whatsapp", payTo, catchUpsOwed });
     const digits = whatsappDigits(phone);
     if (digits) Linking.openURL(`https://wa.me/${digits}?text=${encodeURIComponent(text)}`);
     else Share.share({ message: text });
   };
   const sendEmail = () => {
-    const text = invoiceText(invoice, clientName, coach, { style: "email", payTo });
+    const text = invoiceText(invoice, clientName, coach, { style: "email", payTo, catchUpsOwed });
     const subject = `Invoice for ${monthLabel(invoice.month)} sessions · ${coach}`;
     Linking.openURL(`mailto:${email ?? ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`).catch(() =>
       Share.share({ message: text })

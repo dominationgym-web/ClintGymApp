@@ -6,6 +6,7 @@ import { KIND_STYLE, awayLines, billingLabel, clockLabel, dayLabel, invoicePeopl
 import type { InvoiceLine, SessionInvoice } from "@/types/database";
 import SessionProofModal from "@/components/sessions/SessionProofModal";
 import { themeBg, themeText, themedStyles } from "@/lib/theme";
+import { useCatchUpsOwed } from "@/lib/catchUpsOwedQuery";
 
 // One month's invoice as a diary (GRIZZ, 2026-10-31: "a diary log of each
 // last minute cancellation in red. 24 hour notice cancellation in green").
@@ -14,6 +15,9 @@ export default function SessionInvoiceView({ invoice, who }: { invoice: SessionI
   const [proof, setProof] = useState<InvoiceLine | null>(null);
   // One person, or everyone the client pays for, each with their own sessions and subtotal.
   const people = invoicePeople(invoice.lines);
+  // Catch-ups still owed right now, so the client sees their coach knows
+  // about them (GRIZZ 2026-11-30). Live, so it shows on sent invoices too.
+  const owed = useCatchUpsOwed(invoice.trainer_id, invoice.client_id, invoice.client_id ? null : invoice.guest_name);
   const status =
     invoice.status === "paid" ? "✅ Paid" : invoice.status === "sent" ? (who === "client" ? "Not paid yet" : "Sent · not paid yet") : "Draft · not sent yet";
 
@@ -23,6 +27,14 @@ export default function SessionInvoiceView({ invoice, who }: { invoice: SessionI
       <Text style={styles.meta}>
         {billingLabel(invoice.billing)} · {status}
       </Text>
+      {owed?.length ? (
+        <View style={styles.catchUps}>
+          <Text style={styles.catchUpsText}>
+            🔁 Catch-ups still owed: {owed.length}
+            {who === "client" ? " (your coach will book them with you, free)" : " (free, still on your catch-up list)"}
+          </Text>
+        </View>
+      ) : null}
       {who === "trainer" && invoice.status === "draft" && (invoice.unconfirmed > 0 || invoice.undecided > 0) ? (
         <View style={styles.warn}>
           {invoice.unconfirmed > 0 ? (
@@ -119,6 +131,8 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 }
 
 const styles = themedStyles({
+  catchUps: { backgroundColor: "#3B2F0B", borderRadius: 8, padding: 10, marginBottom: 8, borderLeftWidth: 4, borderLeftColor: "#FACC15" },
+  catchUpsText: { color: "#FDE68A", fontSize: 14, fontWeight: "700", lineHeight: 20 },
   title: { color: "#fff", fontSize: 20, fontWeight: "800" },
   meta: { color: "#94A3B8", fontSize: 13, marginTop: 4, marginBottom: 10 },
   warn: { backgroundColor: "#3B2F0B", borderRadius: 10, padding: 10, marginBottom: 10, gap: 4 },

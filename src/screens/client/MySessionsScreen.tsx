@@ -39,7 +39,7 @@ import type { LiveSession, RegularTime, SessionAgreement, SessionInvoice, Sessio
 import { themeBg, themeText, themedStyles } from "@/lib/theme";
 import { CatchUpTag } from "@/components/sessions/CatchUpTag";
 import ClientCatchUpsCard from "@/components/sessions/ClientCatchUpsCard";
-import { CATCH_UP_LOOKBACK_DAYS, isCatchUpOwed } from "@/lib/catchUpGroups";
+import { fetchCatchUpsOwed } from "@/lib/catchUpsOwedQuery";
 import { useStepBack } from "@/hooks/useStepBack";
 import SafeBottom from "@/components/SafeBottom";
 import CoachHolidayBanner from "@/components/CoachHolidayBanner";
@@ -77,29 +77,16 @@ export default function MySessionsScreen() {
     if (!client) return;
     const from = new Date(Math.min(new Date(`${shiftMonth(month, -1)}T00:00:00`).getTime(), Date.now() - 14 * 86400000)).toISOString();
     const to = new Date(`${shiftMonth(month, 2)}T00:00:00`).toISOString();
-    // Catch-ups owed, looked up as far back as the coach's own list (only
-    // this coach's: never another trainer's sessions).
-    const owedFrom = new Date(Date.now() - CATCH_UP_LOOKBACK_DAYS * 86400000).toISOString();
+    // Catch-ups owed, the same list as the coach's (only this coach's).
     const [p, a, ls, inv, t, ow] = await Promise.all([
       supabase.from("session_plans").select("*").eq("client_id", client.id).maybeSingle(),
       supabase.from("session_agreements").select("*").eq("client_id", client.id).order("signed_at", { ascending: false }).limit(1),
       supabase.from("live_sessions").select("*").eq("client_id", client.id).gte("starts_at", from).lt("starts_at", to).order("starts_at"),
       supabase.from("session_invoices").select("*").eq("client_id", client.id).order("month", { ascending: false }),
       client.trainer_id ? supabase.from("trainers").select("name, business_name, phone").eq("id", client.trainer_id).maybeSingle() : Promise.resolve({ data: null }),
-      client.trainer_id
-        ? supabase
-            .from("live_sessions")
-            .select("*")
-            .eq("client_id", client.id)
-            .eq("trainer_id", client.trainer_id)
-            .eq("charge", "makeup")
-            .is("makeup_session_id", null)
-            .in("status", ["cancelled", "no_show"])
-            .gte("starts_at", owedFrom)
-            .order("starts_at")
-        : Promise.resolve({ data: [] as LiveSession[] }),
+      client.trainer_id ? fetchCatchUpsOwed(client.trainer_id, { clientId: client.id }) : Promise.resolve([] as LiveSession[]),
     ]);
-    setOwed(((ow.data ?? []) as LiveSession[]).filter(isCatchUpOwed));
+    setOwed(ow);
     setPlan(p.data ?? null);
     setSigned(a.data?.[0] ?? null);
     setSessions((ls.data ?? []).filter((s) => s.status !== "removed"));

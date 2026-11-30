@@ -481,6 +481,8 @@ export type InvoiceTextOptions = {
   style: "whatsapp" | "email";
   /** The trainer's bank details, from eftRows(). */
   payTo?: { label: string; value: string }[];
+  /** Catch-ups the client is still owed right now (GRIZZ 2026-11-30: "I need to see it on the invoice"). */
+  catchUpsOwed?: number;
 };
 
 /**
@@ -574,6 +576,7 @@ export function invoiceText(inv: SessionInvoice, clientName: string, coachName: 
       ? people.flatMap((p, i) => [...(i ? [""] : []), b(`${p.who} · ${sessionMoney(p.total, inv.currency)}`), ...p.lines.map(row)])
       : lines.map(row)),
     ...(awayLines(inv).length ? ["", b("Away"), ...awayLines(inv)] : []),
+    ...(opts.catchUpsOwed ? ["", b(`🔁 Catch-ups still owed: ${opts.catchUpsOwed}`), "Free: your coach will book them with you."] : []),
     "",
     ...(counts ? [counts, ""] : []),
     `Sessions: ${sessionMoney(inv.charged, inv.currency)}`,
