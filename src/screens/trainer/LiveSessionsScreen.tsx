@@ -1911,8 +1911,8 @@ function InvoiceModal({
       <View style={styles.backdrop}>
         <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: 28 }}>
           <Text style={styles.rowTitle}>{clientName}</Text>
-          <SessionInvoiceView invoice={invoice} who="trainer" />
-          <View style={{ gap: 8, marginTop: 14 }}>
+          {/* Buttons first, so Send is never below a long invoice (GRIZZ 2026-12-01: "not showing a sent button"). */}
+          <View style={{ gap: 8, marginTop: 8, marginBottom: 14 }}>
             {invoice.status === "draft" ? (
               <>
                 <Pressable style={styles.button} onPress={send} disabled={!!busy}>
@@ -1962,6 +1962,7 @@ function InvoiceModal({
               </Pressable>
             )}
           </View>
+          <SessionInvoiceView invoice={invoice} who="trainer" />
           <Pressable style={styles.closeRow} onPress={onClose}>
             <Text style={styles.closeText}>Close</Text>
           </Pressable>
