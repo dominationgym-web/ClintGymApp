@@ -22,6 +22,7 @@ import SessionInvoiceView from "@/components/sessions/SessionInvoiceView";
 import SessionTimeChips from "@/components/sessions/SessionTimeChips";
 import { ForecastStrip, LossesCard, TodayMoneyCard, WeekMoneyModal } from "@/components/sessions/SessionEarnings";
 import { TimeOffSection } from "@/components/sessions/BlockTimeModal";
+import { useCoachHolidays } from "@/hooks/useCoachHolidays";
 import { diaryKey, diaryNames, regularFromCalendar, splitNames, usualGroups } from "@/lib/calendarRegular";
 import DiaryPeople from "@/components/sessions/DiaryPeople";
 import PairsSection from "@/components/sessions/PairsSection";
@@ -829,6 +830,10 @@ function CalendarTab({
   onChanged: () => void;
 }) {
   const [day, setDay] = useState<string>(dayKey(new Date()));
+  // The coach's own holidays show on their month calendar too (GRIZZ 2026-12-02:
+  // "I don't see it on the calendar"): blue days with a 🌴, like the clients see.
+  const { trainer: me } = useAuth();
+  const { holidays, reload: reloadHolidays } = useCoachHolidays(me?.id);
   const [adding, setAdding] = useState(false);
   const [addAt, setAddAt] = useState<string | null>(null);
   // A green slot tapped: book a session or put a catch-up client there (GRIZZ 2026-11-16).
@@ -908,7 +913,7 @@ function CalendarTab({
           </Pressable>
         </View>
       ) : null}
-      <SessionMonthCalendar month={month} onMonth={onMonth} sessions={sessions} selected={day} onSelect={setDay} />
+      <SessionMonthCalendar month={month} onMonth={onMonth} sessions={sessions} selected={day} onSelect={setDay} holidays={holidays} />
       <View {...swipe.panHandlers}>
       <View style={styles.dayNav}>
         <Pressable onPress={() => goDay(-1)} hitSlop={12} accessibilityLabel="Day before">
@@ -946,7 +951,7 @@ function CalendarTab({
         </Pressable>
       )}
       {/* Away or can't train: block it out, clients are told and not charged (GRIZZ, 2026-11-01). */}
-      {makeup ? null : <TimeOffSection day={day} sessions={sessions} currency={settings?.currency ?? "ZAR"} name={who} onChanged={onChanged} />}
+      {makeup ? null : <TimeOffSection day={day} sessions={sessions} currency={settings?.currency ?? "ZAR"} name={who} onChanged={() => { reloadHolidays(); onChanged(); }} />}
       <CalendarImportModal
         visible={importing}
         clients={clients}
