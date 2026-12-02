@@ -218,6 +218,7 @@ export function TimeOffSection({
             const { error } = await supabase.rpc("remove_trainer_time_off", { p_id: b.id });
             if (error) return Alert.alert("Couldn't take it off", error.message);
             load();
+            onChanged();
           },
         },
       ]
