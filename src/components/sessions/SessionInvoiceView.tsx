@@ -174,7 +174,6 @@ export default function SessionInvoiceView({ invoice, who }: { invoice: SessionI
         </View>
       ) : null}
 
-      <Text style={styles.key}>🔴 late cancellation or no-show (charged) · 🟢 cancelled in time · 🔁 catch-up (free) · 🔵 cancelled by coach</Text>
 
       <SessionProofModal
         path={proof?.proof ?? null}
@@ -254,7 +253,6 @@ const styles = themedStyles({
   totalLabel: { color: "#CBD5E1", fontSize: 14 },
   totalValue: { color: "#CBD5E1", fontSize: 14 },
   strong: { color: BRAND_GOLD, fontSize: 17, fontWeight: "800" },
-  key: { color: "#64748B", fontSize: 12, marginTop: 10, lineHeight: 17 },
   awayBox: { backgroundColor: "#1E293B", borderRadius: 8, padding: 10, marginTop: 6, gap: 2 },
   awayTitle: { color: "#fff", fontSize: 14, fontWeight: "700", marginBottom: 2 },
   awayText: { color: "#CBD5E1", fontSize: 13 },

@@ -607,8 +607,7 @@ export function invoiceText(inv: SessionInvoice, clientName: string, coachName: 
     ...(opts.payTo?.length && inv.total > 0
       ? ["", b("Pay to"), ...opts.payTo.map((r) => `${r.label}: ${r.value}`), `Reference: ${clientName} ${monthLabel(inv.month)}`]
       : []),
-    "",
-    "🔴 late cancellation or no-show (charged) · 🟢 cancelled in time · 🔁 catch-up (free) · 🔵 cancelled by coach",
+    // No colour key: every line says what happened in words (GRIZZ 2026-12-05).
   ].join("\n");
 }
 
