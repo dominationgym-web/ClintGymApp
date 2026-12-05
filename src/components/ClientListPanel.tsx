@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { planNeverEnds } from "@/lib/access";
 import { View, Text, FlatList, ActivityIndicator, RefreshControl, Alert } from "react-native";
 import Pressable from "@/components/Pressable";
@@ -39,10 +39,16 @@ export default function ClientListPanel({
   onOpen,
   selectedId,
   reloadKey = 0,
+  openProofFor,
+  openProofKey,
 }: {
   onOpen: (clientId: string) => void;
   selectedId?: string;
   reloadKey?: number;
+  /** From a proof of payment notification: open that client's proof once it has loaded. */
+  openProofFor?: string;
+  /** Changes with each tap, so the same proof opens again. */
+  openProofKey?: number;
 }) {
   const { trainer } = useAuth();
   const { guardEvolution } = useTrainerSide();
@@ -75,6 +81,13 @@ export default function ClientListPanel({
   // Proof of payment sent through the app and not checked yet (0117), by client.
   const [proofs, setProofs] = useState<Record<string, PaymentProof>>({});
   const [viewing, setViewing] = useState<PaymentProof | null>(null);
+  const proofOpened = useRef<string | null>(null);
+  useEffect(() => {
+    const tap = openProofFor ? `${openProofFor}:${openProofKey ?? 0}` : null;
+    if (!tap || proofOpened.current === tap || !proofs[openProofFor!]) return;
+    proofOpened.current = tap;
+    setViewing(proofs[openProofFor!]);
+  }, [openProofFor, openProofKey, proofs]);
 
   const loadProofs = useCallback(async () => {
     if (!trainer) return;

@@ -7,7 +7,7 @@ import { themedStyles } from "@/lib/theme";
 
 type Props = TrainerTabScreenProps<"Clients">;
 
-export default function ClientsScreen({ navigation }: Props) {
+export default function ClientsScreen({ navigation, route }: Props) {
   const wide = useWideScreen();
   // Reload on coming back, e.g. after archiving a client from their page.
   const [reloadKey, setReloadKey] = useState(0);
@@ -25,7 +25,12 @@ export default function ClientsScreen({ navigation }: Props) {
     );
   }
   return (
-    <ClientListPanel reloadKey={reloadKey} onOpen={(clientId) => navigation.navigate("ClientDetail", { clientId })} />
+    <ClientListPanel
+      reloadKey={reloadKey}
+      openProofFor={route.params?.openProofFor}
+      openProofKey={route.params?.tapped}
+      onOpen={(clientId) => navigation.navigate("ClientDetail", { clientId })}
+    />
   );
 }
 

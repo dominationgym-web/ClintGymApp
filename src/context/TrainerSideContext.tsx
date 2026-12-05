@@ -44,6 +44,30 @@ const SideContext = createContext<{
 
 const key = (trainerId: string) => `trainer-side:${trainerId}`;
 
+// Tapping a notification switches side from outside the screens
+// (openNotificationRoute.ts, GRIZZ 2026-12-05). The provider keeps this up to date.
+let bridge: { side: TrainerSide; evolutionOn: boolean; setSide: (s: TrainerSide) => void } | null = null;
+// A side picked by a tap wins over the one the app remembers, even when the
+// remembered one is still loading (a tap that opened the app).
+let tappedSide: TrainerSide | null = null;
+
+/** The side the trainer is on now, or null outside the trainer app. */
+export function currentTrainerSide(): TrainerSide | null {
+  return bridge?.side ?? null;
+}
+
+/**
+ * Go to a side for a notification. False when it can't: Evolution is
+ * switched off, or this isn't the trainer app.
+ */
+export function switchTrainerSide(s: TrainerSide): boolean {
+  if (!bridge) return false;
+  if (s === "evolution" && !bridge.evolutionOn) return false;
+  if (bridge.side !== s) bridge.setSide(s);
+  tappedSide = s;
+  return true;
+}
+
 export function TrainerSideProvider({ children }: { children: React.ReactNode }) {
   const { trainer, refreshProfile } = useAuth();
   const evolutionOn = !!trainer && (trainer.is_owner || !!trainer.evolution_on);
@@ -59,7 +83,8 @@ export function TrainerSideProvider({ children }: { children: React.ReactNode })
       .then((v) => {
         // Nothing saved yet: trainers who already had Evolution before the
         // switch (0192) carry on there; everyone else starts on 1 on 1.
-        if (v === "one" || v === "evolution") setSideState(v);
+        if (tappedSide) setSideState(tappedSide);
+        else if (v === "one" || v === "evolution") setSideState(v);
         else setSideState(trainer.is_owner || trainer.evolution_started_on ? "evolution" : "one");
       })
       .catch(() => {});
@@ -74,10 +99,17 @@ export function TrainerSideProvider({ children }: { children: React.ReactNode })
   const setSide = useCallback(
     (s: TrainerSide) => {
       if (s !== side) setCameFrom(side);
+      tappedSide = null;
       save(s);
     },
     [save, side]
   );
+  useEffect(() => {
+    bridge = { side, evolutionOn, setSide };
+    return () => {
+      bridge = null;
+    };
+  }, [side, evolutionOn, setSide]);
   const backToCameFrom = useCallback(() => {
     if (!cameFrom) return;
     setCameFrom(null);

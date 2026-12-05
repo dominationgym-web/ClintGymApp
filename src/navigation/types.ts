@@ -66,18 +66,23 @@ export type ClientStackParamList = {
   HelpSettings: undefined;
 };
 
+export type OneTabParams = { openSession?: string; focus?: "catchUps"; tapped?: number } | undefined;
+
 export type TrainerTabParamList = {
   // The 1 on 1 side (GRIZZ, 2026-11-01): in-person sessions only.
-  OneToday: undefined;
-  OneCalendar: undefined;
-  OneClients: undefined;
+  // From a notification (GRIZZ, 2026-12-05): openSession opens that session's
+  // sheet, focus scrolls to a part of the page; tapped makes each tap count.
+  OneToday: OneTabParams;
+  OneCalendar: OneTabParams;
+  OneClients: OneTabParams;
   OneNutrition: undefined;
-  OneInvoices: undefined;
+  OneInvoices: OneTabParams;
   // The same Profile page as on Evolution (GRIZZ, 2026-11-06).
   OneProfile: undefined;
   // The Evolution side: online clients.
   Dashboard: undefined;
-  Clients: undefined;
+  // openProofFor opens that client's proof of payment (from its notification).
+  Clients: { openProofFor?: string; tapped?: number } | undefined;
   Programs: undefined;
   TrainerProfile: undefined;
   // Only for the app owner (0029). openId opens that trainer's row, e.g. from a problem they sent (0151).
@@ -107,7 +112,12 @@ export type TrainerStackParamList = {
   // With no `tab` it opens on the tab the trainer used last (2026-10-27).
   // A client's heart rate zones and speedometer run on the trainer's phone (GRIZZ, 2026-11-25).
   HeartRateLive: { clientId: string; name: string; mode?: "session" | "resting"; zone?: HrZoneKey; inputs?: HrInputs };
-  ClientDetail: { clientId: string; tab?: "training" | "overview" | "diet"; open?: "videos" | "history" };
+  // From a notification, `open` can also be a heading on the Overview (injuries, login, plan).
+  ClientDetail: {
+    clientId: string;
+    tab?: "training" | "overview" | "diet" | "checkins" | "habits";
+    open?: "videos" | "history" | "checks" | "log" | "progress" | "injuries" | "login" | "plan";
+  };
   // Live 1-on-1: the client's own workout screen, run by their trainer (0134).
   // `self`: the trainer training themselves (0146).
   LiveWorkout: { clientId: string; name: string; self?: boolean; /** Opened from a 1 on 1 calendar session: Finish marks it trained. */ sessionId?: string };
@@ -118,7 +128,7 @@ export type TrainerStackParamList = {
   Billing: undefined;
   // Client sign-ups, reached from the 1 on 1 menu while the Evolution side
   // (where the Clients tab lives) is switched off (0192).
-  SignUps: undefined;
+  SignUps: { openProofFor?: string } | undefined;
   TrainerGuide: { guideKey: TrainerGuideKey };
   // Every coaching guide, on one menu line (2026-10-27).
   CoachingGuides: undefined;

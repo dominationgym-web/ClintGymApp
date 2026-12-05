@@ -179,7 +179,13 @@ export default function TrainerNavigator() {
         {wide ? <TrainerSidebar /> : null}
         {wide && onClients ? (
           <View style={styles.clientList}>
-            <ClientListPanel selectedId={openClientId} reloadKey={clientsReload} onOpen={openClient} />
+            <ClientListPanel
+              selectedId={openClientId}
+              reloadKey={clientsReload}
+              openProofFor={current?.name === "Clients" ? (current.params?.openProofFor as string | undefined) : undefined}
+              openProofKey={current?.name === "Clients" ? (current.params?.tapped as number | undefined) : undefined}
+              onOpen={openClient}
+            />
           </View>
         ) : null}
         <View style={styles.page}>
@@ -227,7 +233,9 @@ export default function TrainerNavigator() {
             <Stack.Screen name="LiveSessions" component={LiveSessionsScreen} options={{ title: "Live sessions", headerBackTitle: "Back" }} />
             <Stack.Screen name="Billing" component={BillingScreen} options={{ title: "Billing", headerBackTitle: "Back" }} />
             <Stack.Screen name="SignUps" options={{ title: "Clients and sign-ups", headerBackTitle: "Back" }}>
-              {({ navigation }) => <ClientListPanel onOpen={(clientId) => navigation.navigate("ClientDetail", { clientId })} />}
+              {({ navigation, route }) => (
+                <ClientListPanel openProofFor={route.params?.openProofFor} onOpen={(clientId) => navigation.navigate("ClientDetail", { clientId })} />
+              )}
             </Stack.Screen>
             <Stack.Screen
               name="ProgramBuilder"
