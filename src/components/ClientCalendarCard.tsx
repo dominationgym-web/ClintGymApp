@@ -757,9 +757,6 @@ export default function ClientCalendarCard({
           )}
         />
       )}
-      <View style={styles.legend}>
-        <Text style={styles.legendText}>🟢 done · 🟠 partly · 🔴 couldn't train · ⭐ weights up</Text>
-      </View>
       {/* Mounted only while open, so a closed pop-up can't stay over the screen
           and swallow taps on Android. */}
       {planning && (
@@ -1035,8 +1032,6 @@ const styles = themedStyles({
   card: { backgroundColor: "#1E293B", borderRadius: 12, padding: 14, marginTop: 12 },
   title: { color: "#fff", fontSize: 16, fontWeight: "800", marginBottom: 4 },
   helper: { color: "#94A3B8", fontSize: 13, lineHeight: 18, marginBottom: 10 },
-  legend: { marginTop: 8 },
-  legendText: { color: "#64748B", fontSize: 11 },
   dayBox: { backgroundColor: "#0F172A", borderRadius: 10, padding: 12, marginTop: -2, marginBottom: 10, borderWidth: 1, borderColor: BRAND_GOLD },
   walk: { backgroundColor: "#1E293B", borderRadius: 10, padding: 12, marginBottom: 10 },
   walkStep: { color: "#fff", fontSize: 15, fontWeight: "800" },

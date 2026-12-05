@@ -122,7 +122,6 @@ export default function RecoveryScreen() {
           <Ionicons name="leaf-outline" size={18} color={themeText(RECOVERY_GREEN)} />
           <Text style={styles.tagline}>Recover better. Perform better.</Text>
         </View>
-        <Text style={styles.intro}>Choose an activity to support your recovery, improve wellbeing and maintain consistency.</Text>
       </View>
 
       <RecoverySuggestionCard clientId={client.id} limit={2} refreshKey={version} onChanged={changed} showLink={false} />
@@ -238,7 +237,6 @@ const styles = themedStyles({
   heroTitle: { color: "#fff", fontSize: 26, fontWeight: "800" },
   taglineRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   tagline: { color: "#BBF7D0", fontSize: 15 },
-  intro: { color: "#E2E8F0", fontSize: 14, lineHeight: 20, marginTop: 10 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 10 },
   tile: { width: "48.5%", backgroundColor: "#fff", borderRadius: 12, padding: 12, minHeight: 104 },
   tileTitle: { color: "#0F172A", fontSize: 16, fontWeight: "800", marginTop: 6 },
