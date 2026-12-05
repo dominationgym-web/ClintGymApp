@@ -9,6 +9,7 @@ import type {
   SessionKind,
 } from "@/types/database";
 import { money } from "@/lib/billing";
+import type { RundownRow } from "@/lib/invoiceRundown";
 
 // In-person session booking (0168, GRIZZ 2026-10-31). A client buys N
 // sessions a week at a fee; the sessions sit in a month calendar; a
@@ -483,6 +484,10 @@ export type InvoiceTextOptions = {
   payTo?: { label: string; value: string }[];
   /** Catch-ups the client is still owed right now (GRIZZ 2026-11-30: "I need to see it on the invoice"). */
   catchUpsOwed?: number;
+  /** The simple sum from sumRows(), shown first (GRIZZ 2026-12-05, layout 3). */
+  sum?: { label: string; value: string }[];
+  /** Last month's rundown from rundownRows(), for advance invoices. */
+  rundown?: { month: string; rows: RundownRow[] };
 };
 
 /**
@@ -565,28 +570,44 @@ export function invoiceText(inv: SessionInvoice, clientName: string, coachName: 
     .map(([n, label]) => `${n} ${label}`)
     .join(" · ");
   const due = inv.total < 0 ? `${b(`In credit: ${money(-inv.total, inv.currency)}`)}` : b(`Total due: ${sessionMoney(inv.total, inv.currency)}`);
+  // Sum first, then last month's rundown, then this month's sessions (GRIZZ 2026-12-05).
+  const rundown = opts.rundown?.rows.length ? opts.rundown : null;
+  const monthStartKey = inv.month;
+  const nextKey = shiftMonth(inv.month, 1);
+  const shown = rundown ? lines.filter((l) => dayKey(l.at) >= monthStartKey && dayKey(l.at) < nextKey) : lines;
+  const shownPeople = invoicePeople(shown);
+  const rundownRow = (r: RundownRow) =>
+    `${r.days}${r.who ? ` (${r.who})` : ""} · ${r.text}${r.after ? ` · ${r.after}` : ""}${
+      r.amount === null ? "" : r.amount < 0 ? ` · − ${money(-r.amount, inv.currency)}` : ` · + ${money(r.amount, inv.currency)}`
+    }`;
+  const sumLines = opts.sum?.length
+    ? [...opts.sum.map((r) => `${r.label} · ${r.value}`), due]
+    : [...(counts ? [counts, ""] : []), `Sessions: ${sessionMoney(inv.charged, inv.currency)}`, ...(inv.credited ? [`Credits: -${money(inv.credited, inv.currency)}`] : []), due];
   return [
     b(`INVOICE · ${monthLabel(inv.month)}`),
     `From: ${coachName}`,
     `To: ${clientName}`,
     `Billing: ${inv.billing === "advance" ? "in advance" : "in arrears"}${inv.status === "paid" ? " · PAID ✅" : ""}`,
     "",
-    b("Sessions"),
-    ...(people.length > 1
-      ? people.flatMap((p, i) => [...(i ? [""] : []), b(`${p.who} · ${sessionMoney(p.total, inv.currency)}`), ...p.lines.map(row)])
-      : lines.map(row)),
+    ...(opts.sum?.length ? [b(`Total due: ${sessionMoney(inv.total, inv.currency)}`), ...sumLines.slice(0, -1)] : []),
+    ...(rundown ? ["", b(`${monthLabel(rundown.month).split(" ")[0]} rundown`), ...rundown.rows.map(rundownRow)] : []),
+    // With the rundown, the sum counts this month's sessions: no list of dates (GRIZZ 2026-12-05).
+    ...(rundown
+      ? []
+      : [
+          "",
+          b("Sessions"),
+          ...(shownPeople.length > 1
+            ? shownPeople.flatMap((p, i) => [...(i ? [""] : []), b(`${p.who} · ${sessionMoney(p.total, inv.currency)}`), ...p.lines.map(row)])
+            : shown.map(row)),
+        ]),
     ...(awayLines(inv).length ? ["", b("Away"), ...awayLines(inv)] : []),
-    ...(opts.catchUpsOwed ? ["", b(`🔁 Catch-ups still owed: ${opts.catchUpsOwed}`), "Free: your coach will book them with you."] : []),
-    "",
-    ...(counts ? [counts, ""] : []),
-    `Sessions: ${sessionMoney(inv.charged, inv.currency)}`,
-    ...(inv.credited ? [`Credits: -${money(inv.credited, inv.currency)}`] : []),
-    due,
+    ...(opts.catchUpsOwed && !opts.sum?.length ? ["", b(`🔁 Catch-ups still owed: ${opts.catchUpsOwed}`), "Free: your coach will book them with you."] : []),
+    ...(opts.sum?.length ? [] : ["", ...sumLines]),
     ...(opts.payTo?.length && inv.total > 0
       ? ["", b("Pay to"), ...opts.payTo.map((r) => `${r.label}: ${r.value}`), `Reference: ${clientName} ${monthLabel(inv.month)}`]
       : []),
-    "",
-    "🔴 late cancellation or no-show (charged) · 🟢 cancelled in time · 🔁 catch-up instead of credit · 🔵 cancelled by coach",
+    // No colour key: every line says what happened in words (GRIZZ 2026-12-05).
   ].join("\n");
 }
 
