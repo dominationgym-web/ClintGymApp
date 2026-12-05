@@ -171,12 +171,6 @@ export default function WeekCalendar({
           </React.Fragment>
         );
       })}
-      <View style={styles.legend}>
-        <Text style={[styles.legendItem, { color: themeText(BRAND_GOLD) }]}>■ Training</Text>
-        <Text style={[styles.legendItem, { color: themeText(FUNCTIONAL_TEAL) }]}>■ Mobility</Text>
-        <Text style={[styles.legendItem, { color: themeText(STABILITY_PURPLE) }]}>■ Stability</Text>
-        <Text style={[styles.legendItem, { color: themeText(RECOVERY_GREEN) }]}>■ Recovery</Text>
-      </View>
     </View>
   );
 }
@@ -216,6 +210,4 @@ const styles = themedStyles({
   moved: { fontSize: 12, fontWeight: "800" },
   tag: { fontSize: 13, fontWeight: "700" },
   rest: { color: "#64748B", fontSize: 14, marginTop: 8 },
-  legend: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 4 },
-  legendItem: { fontSize: 11, fontWeight: "700" },
 });

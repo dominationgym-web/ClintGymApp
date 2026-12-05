@@ -49,6 +49,8 @@ export default function RecoverySuggestionCard({
   return (
     <View style={styles.wrap}>
       <Text style={styles.heading}>Recovery suggested for you</Text>
+      {/* Said once, not under every suggestion (GRIZZ 2026-12-05: no doubled-up info). */}
+      <Text style={styles.tap}>Tap one to see how, then do it or plan it</Text>
       {suggestions.map((s) => {
         const info = findRecoveryActivity(s.activity);
         if (!info) return null;
@@ -60,7 +62,6 @@ export default function RecoverySuggestionCard({
                 {info.title} · <Text style={styles.duration}>{info.durationLabel}</Text>
               </Text>
               <Text style={styles.reason}>{s.reason}</Text>
-              <Text style={styles.tap}>Tap to see how, then do it or plan it</Text>
             </View>
           </Pressable>
         );
@@ -92,6 +93,6 @@ const styles = themedStyles({
   title: { color: "#fff", fontWeight: "700", fontSize: 15 },
   duration: { color: "#94A3B8", fontWeight: "500", fontSize: 13 },
   reason: { color: "#E2E8F0", fontSize: 13, lineHeight: 18, marginTop: 2 },
-  tap: { color: RECOVERY_GREEN, fontSize: 12, marginTop: 4 },
+  tap: { color: RECOVERY_GREEN, fontSize: 12, marginTop: -2, marginBottom: 8 },
   link: { color: RECOVERY_GREEN, fontWeight: "700", textAlign: "right", marginTop: 4 },
 });
