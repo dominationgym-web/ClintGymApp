@@ -116,7 +116,8 @@ function trainerRoute(type: string, data: Record<string, unknown>): TrainerRoute
   if (type === "workout_session" || type === "workout_star") return client("training", "log");
   if (type === "achievement") return client("training", "progress");
   if (type === "habit_win") return client("habits");
-  if (type === "training_level" || type === "deload_due" || type === "plan_next_week" || type === "workout_swap") return client("training", "checks");
+  if (type === "training_level") return client("overview");
+  if (type === "deload_due" || type === "plan_next_week" || type === "workout_swap") return client("training", "checks");
   if (type === "problem_reply") return client("overview");
   if (type === "client_plan_expired" || type === "client_plan_expiring") return client("overview", "plan") ?? { stack: "trainer", screen: "Clients" };
   if (type === "login_help") {

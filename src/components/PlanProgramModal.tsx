@@ -438,7 +438,7 @@ export default function PlanProgramModal({
               <>
                 {fits.best && (
                   <>
-                    <Text style={styles.step}>Best fit{level ? ` for a ${level === "beginner" ? "beginner" : level}` : ""}</Text>
+                    <Text style={styles.step}>Best fit{level ? ` for ${level === "beginner" ? "a beginner" : `an ${level}`}` : ""}</Text>
                     <Pressable style={[styles.program, styles.bestFit]} onPress={() => pickProgram(fits.best!)}>
                       <Text style={styles.programName}>⭐ {fits.best.name}</Text>
                       {fits.best.description ? (

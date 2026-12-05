@@ -17,7 +17,7 @@ import { renewedPlanDates } from "@/lib/planRenewal";
 import { clientGoals } from "@/lib/clientGoals";
 import DropSetRoundsCard from "@/components/DropSetRoundsCard";
 import type { Checkin, Client, ClientProblem, CoachMessage, Habit, WorkoutLog } from "@/types/database";
-import { TRAINING_LEVELS, levelLabel } from "@/lib/foundation";
+import TrainingLevelCard from "@/components/TrainingLevelCard";
 import { useAuth } from "@/context/AuthContext";
 import { useTrainerSide } from "@/context/TrainerSideContext";
 import ClientPricePicker from "@/components/ClientPricePicker";
@@ -663,7 +663,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             )}
             <ClientDailySummaryCard clientId={client.id} clientName={client.name} />
             <ComebackCompareCard client={client} />
-            <TrainingLevelBanner level={client.training_level} />
+            <TrainingLevelCard client={client} onChanged={(change) => setClient((c) => (c ? { ...c, ...change } : c))} />
             <ClientProblems clientId={client.id} clientName={client.name} problems={problems} onChanged={reloadProblems} onReply={() => setReplying(true)} />
             <Text style={styles.sectionHeading}>Check-in notes to {client.name}</Text>
             {messages.length === 0 ? (
@@ -1267,16 +1267,6 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
   );
 }
 
-const LEVEL_LOOK: Record<string, { emoji: string; color: string }> = {
-  never: { emoji: "🌱", color: "#22C55E" },
-  beginner: { emoji: "🌱", color: "#22C55E" },
-  intermediate: { emoji: "💪", color: "#F59E0B" },
-  advanced: { emoji: "🔥", color: "#EF4444" },
-};
-
-// The client's training experience from their intake form, at the top of the
-// Overview so the trainer is reminded every time they open the client
-// (GRIZZ, 2026-10-14).
 // A tap-to-open heading on the Training tab.
 /** "3 things to check": the client's alerts under one tap-to-open line. Hidden while there's nothing. */
 function ChecksFold({ count, open, onToggle, children }: { count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
@@ -1311,21 +1301,6 @@ function TrainingSection({ title, open, onToggle, children }: { title: string; o
   );
 }
 
-function TrainingLevelBanner({ level }: { level: Client["training_level"] }) {
-  const look = (level && LEVEL_LOOK[level]) || { emoji: "❔", color: "#64748B" };
-  const detail = TRAINING_LEVELS.find((l) => l.key === level)?.detail;
-  return (
-    <View style={[styles.levelBanner, { borderColor: themeBorder(look.color) }]}>
-      <Text style={styles.levelEmoji}>{look.emoji}</Text>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.levelKicker}>TRAINING LEVEL</Text>
-        <Text style={[styles.levelName, { color: themeText(look.color) }]}>{levelLabel(level)}</Text>
-        {detail ? <Text style={styles.levelDetail}>{detail}</Text> : null}
-      </View>
-    </View>
-  );
-}
-
 const styles = themedStyles({
   whatsapp: { color: BRAND_GOLD, fontSize: 14, fontWeight: "600", marginTop: 2 },
   checksFold: { borderColor: "#F59E0B" },
@@ -1338,20 +1313,6 @@ const styles = themedStyles({
   archivedText: { color: "#CBD5E1", fontSize: 13 },
   archiveButton: { borderWidth: 1, borderColor: "#475569", borderRadius: 8, paddingVertical: 12, alignItems: "center", marginTop: 24 },
   archiveButtonText: { color: "#94A3B8", fontWeight: "600" },
-  levelBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: "#1E293B",
-    borderRadius: 12,
-    borderWidth: 1.5,
-    padding: 14,
-    marginBottom: 12,
-  },
-  levelEmoji: { fontSize: 30 },
-  levelKicker: { color: "#94A3B8", fontSize: 11, fontWeight: "800", letterSpacing: 1.2 },
-  levelName: { fontSize: 20, fontWeight: "800", marginTop: 1 },
-  levelDetail: { color: "#CBD5E1", fontSize: 13, marginTop: 2 },
   container: { flex: 1, backgroundColor: "#0F172A" },
   centered: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: "#0F172A" },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 14 },

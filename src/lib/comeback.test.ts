@@ -68,6 +68,7 @@ describe("archive and bring back", () => {
     intake_responses: { weight_kg: "90" },
     first_intake_responses: null,
     training_level: "beginner" as const,
+    training_level_set_at: "T0",
   };
 
   it("archives, closing access, and only the first archive ends the prime stint", () => {
@@ -82,6 +83,7 @@ describe("archive and bring back", () => {
       first_intake_responses: { weight_kg: "90" },
       intake_responses: {},
       training_level: null,
+      training_level_set_at: null,
     });
     const second = bringBackChanges({ ...base, first_intake_responses: { weight_kg: "100" } }, "T3");
     expect(second.first_intake_responses).toEqual({ weight_kg: "100" });

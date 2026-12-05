@@ -11,7 +11,8 @@ export type IntakeRequired = {
   weightKg: string;
   activity: string;
   goals: string[];
-  experience: string;
+  trainingYears: string;
+  mainLifts: string[];
   occupationType: string;
   eatsBreakfast: boolean | null;
   currentlyTraining: boolean | null;
@@ -48,7 +49,9 @@ export function intakePageProblem(page: number, a: IntakeRequired): IntakeProble
     }
     case "Goals":
       if (a.goals.length === 0) return { title: "Your goals", message: "Tap at least one goal." };
-      if (!a.experience) return { title: "Your training experience", message: "Tap the option that fits you best." };
+      if (!a.trainingYears) return { title: "Your training experience", message: "Tap how long you've been training regularly." };
+      if (a.trainingYears !== "Never" && a.mainLifts.length === 0)
+        return { title: "Your training experience", message: "Tap the lifts you can do with good form, or None of these." };
       return null;
     case "Work":
       return a.occupationType ? null : { title: "Your work", message: "Tap the kind of work you do." };

@@ -58,3 +58,51 @@ export function foundationMessage(firstName: string, level: TrainingLevel, progr
     "After 6 weeks we move you onto your main program. Your first workout is waiting on your Training tab. Let's go!",
   ].join("\n\n");
 }
+
+// The app suggests a level, the trainer decides (GRIZZ, 2026-12-05: "some
+// clients put themselves as beginner when they're intermediate ... the app
+// suggests, but trainer decides"). Instead of a label, the intake form asks
+// two facts: how long they've trained regularly and which main lifts they can
+// do with good form. With whether they're training at the moment, that gives
+// the suggestion. clients.training_level starts as the suggestion; once the
+// trainer picks a level (training_level_set_at), theirs is the one in force.
+
+export const TRAINING_YEARS = ["Never", "Less than 6 months", "6-12 months", "1-3 years", "3+ years"] as const;
+export const MAIN_LIFTS = ["Barbell squat", "Deadlift", "Bench press", "Pull-ups or chin-ups"] as const;
+export const NO_LIFTS = "None of these";
+
+const LEVELS: TrainingLevel[] = ["never", "beginner", "intermediate", "advanced"];
+const down = (l: TrainingLevel): TrainingLevel => LEVELS[Math.max(1, LEVELS.indexOf(l) - 1)];
+
+export type LevelSuggestion = { level: TrainingLevel; why: string };
+
+/**
+ * The level the intake answers point to, and why in a few words. Older
+ * clients answered "What's your training experience?" with a label: that
+ * label is their suggestion. Null when there's nothing to go on.
+ */
+export function suggestLevel(answers: Record<string, string> | null | undefined): LevelSuggestion | null {
+  if (!answers) return null;
+  const years = answers.training_years;
+  if (!years) {
+    const picked = TRAINING_LEVELS.find((l) => l.label === answers.training_experience);
+    return picked ? { level: picked.key, why: `They picked ${picked.label} themselves` } : null;
+  }
+  if (years === "Never") return { level: "never", why: "Never trained regularly" };
+  const lifts = MAIN_LIFTS.filter((l) => (answers.main_lifts ?? "").includes(l)).length;
+  const now = answers.currently_training;
+  let level: TrainingLevel =
+    years === "3+ years" ? "advanced" : years === "1-3 years" ? "intermediate" : "beginner";
+  // Years without the lifts to show for it, or lifts learnt fast.
+  if (level === "advanced" && lifts < 3) level = "intermediate";
+  else if (level === "intermediate" && lifts === 0) level = "beginner";
+  else if (years === "6-12 months" && lifts >= 3) level = "intermediate";
+  // A long break takes a step off.
+  if (now === "No" && (level === "intermediate" || level === "advanced")) level = down(level);
+  const why = [
+    `Trained ${years === "3+ years" ? "3+ years" : years.toLowerCase()}`,
+    `${lifts} of ${MAIN_LIFTS.length} main lifts`,
+    ...(now === "No" ? ["not training now"] : now === "Yes" ? ["training now"] : []),
+  ].join(" · ");
+  return { level, why };
+}

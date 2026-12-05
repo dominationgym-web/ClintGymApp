@@ -531,6 +531,8 @@ export type Client = {
   // Training experience from the intake form, and whether the trainer has
   // dealt with the foundation program offer (0087).
   training_level: "never" | "beginner" | "intermediate" | "advanced" | null;
+  /** When the trainer picked training_level (0251); null while it's the app's suggestion. */
+  training_level_set_at: string | null;
   foundation_status: "suggested" | "approved" | "declined" | null;
   // Archive (0097): hidden from the trainer's lists while archived_at is set.
   // Nothing is deleted. first_stint_ended_at is the first archive (set once),

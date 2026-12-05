@@ -8,7 +8,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
 import { INTAKE_ACTIVITY_LEVELS } from "@/lib/dietPlan";
-import { TRAINING_LEVELS } from "@/lib/foundation";
+import { MAIN_LIFTS, NO_LIFTS, suggestLevel, TRAINING_YEARS } from "@/lib/foundation";
 import InjuryList from "@/components/InjuryList";
 import { firstIntakeProblem, INTAKE_DAYS, INTAKE_PAGES, intakePageProblem, type IntakeRequired } from "@/lib/intakePages";
 import { themeText, themedStyles } from "@/lib/theme";
@@ -144,8 +144,15 @@ export default function IntakeFormScreen() {
   const [activity, setActivity] = useState("");
 
   const [goals, setGoals] = useState<string[]>([]);
-  // Training experience (0087): the trainer is offered a foundation program.
-  const [experience, setExperience] = useState("");
+  // Training experience as two facts, not a label (GRIZZ, 2026-12-05): the
+  // app suggests a level from them and the trainer decides.
+  const [trainingYears, setTrainingYears] = useState("");
+  const [mainLifts, setMainLifts] = useState<string[]>([]);
+  // "None of these" can't sit with a lift.
+  const toggleLift = (opt: string) =>
+    setMainLifts((prev) =>
+      prev.includes(opt) ? prev.filter((l) => l !== opt) : opt === NO_LIFTS ? [NO_LIFTS] : [...prev.filter((l) => l !== NO_LIFTS), opt],
+    );
   const [trainingForDetail, setTrainingForDetail] = useState("");
   const toggleGoal = (opt: string) =>
     setGoals((prev) => (prev.includes(opt) ? prev.filter((g) => g !== opt) : [...prev, opt]));
@@ -199,7 +206,8 @@ export default function IntakeFormScreen() {
     weightKg,
     activity,
     goals,
-    experience,
+    trainingYears,
+    mainLifts,
     occupationType,
     eatsBreakfast,
     currentlyTraining,
@@ -247,7 +255,8 @@ export default function IntakeFormScreen() {
       weight_kg: String(weight),
       activity_level: activity,
       training_goals: goals.join(", "),
-      training_experience: experience,
+      training_years: trainingYears,
+      ...(trainingYears === "Never" ? {} : { main_lifts: mainLifts.join(", ") }),
       occupation_type: occupationType === "Other" ? occupationOther.trim() || "Other" : occupationType,
       job_stress_level: jobStress || "Not answered",
       work_setting: workSetting || "Not answered",
@@ -292,7 +301,8 @@ export default function IntakeFormScreen() {
         // Shown as their goals on Profile and the trainer's Overview; the trainer can change them.
         goals: responses.training_for_event ? `${responses.training_goals} (${responses.training_for_event})` : responses.training_goals,
         sex: sex === "Male" ? "male" : "female",
-        training_level: TRAINING_LEVELS.find((l) => l.label === experience)?.key ?? null,
+        // The app's suggestion until the trainer picks a level.
+        training_level: suggestLevel(responses)?.level ?? null,
       }).eq("id", client.id);
     setSaving(false);
     if (error) {
@@ -399,13 +409,18 @@ export default function IntakeFormScreen() {
       )}
 
       <ChoiceField
-        label="What's your training experience?"
-        options={TRAINING_LEVELS.map((l) => l.label)}
-        value={experience}
-        onChange={setExperience}
+        label="How long have you been training regularly?"
+        options={[...TRAINING_YEARS]}
+        value={trainingYears}
+        onChange={setTrainingYears}
       />
-      {experience ? (
-        <Text style={styles.activityHint}>{TRAINING_LEVELS.find((l) => l.label === experience)?.detail}</Text>
+      {trainingYears && trainingYears !== "Never" ? (
+        <MultiChoiceField
+          label="Which of these can you do with good form? (pick all that apply)"
+          options={[...MAIN_LIFTS, NO_LIFTS]}
+          values={mainLifts}
+          onToggle={toggleLift}
+        />
       ) : null}
 
       </>
