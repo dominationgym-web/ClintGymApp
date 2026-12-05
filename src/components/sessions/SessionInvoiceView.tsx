@@ -25,7 +25,9 @@ export default function SessionInvoiceView({ invoice, who }: { invoice: SessionI
   const status =
     invoice.status === "paid" ? "✅ Paid" : invoice.status === "sent" ? (who === "client" ? "Not paid yet" : "Sent · not paid yet") : "Draft · not sent yet";
   const sum = invoiceSum(invoice, owed?.length ?? 0);
-  const rows = rundown ? rundownRows(rundown.sessions, rundown.catchUps, invoice, { names: rundown.names, who }) : [];
+  // Worded the way the client gets it, on the trainer's side too (GRIZZ 2026-12-05:
+  // "displayed as it will be sent"). The trainer's to-dos stay in the box above.
+  const rows = rundown ? rundownRows(rundown.sessions, rundown.catchUps, invoice, { names: rundown.names, who: "client" }) : [];
   const counts = rundown ? rundownCounts(rundown.sessions) : null;
   // With last month's rundown showing, its credits sit there; this month's list is this month only.
   const sessionLines = rows.length ? invoice.lines.filter((l) => inInvoiceMonth(l, invoice.month)) : invoice.lines;
@@ -160,7 +162,7 @@ export default function SessionInvoiceView({ invoice, who }: { invoice: SessionI
             <View style={styles.catchUps}>
               <Text style={styles.catchUpsText}>
                 🔁 Catch-ups still owed: {owed.length}
-                {who === "client" ? " (your coach will book them with you, free)" : " (free, still on your catch-up list)"}
+                {" (your coach will book them with you, free)"}
               </Text>
             </View>
           ) : null}
