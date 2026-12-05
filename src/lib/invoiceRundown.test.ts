@@ -95,7 +95,7 @@ describe("invoice rundown (layout 3)", () => {
     expect(sum.booked.amount - sum.credits.amount + sum.added.amount).toBe(inv.total);
   });
 
-  it("WhatsApp copy: sum first, then the rundown, then January", () => {
+  it("WhatsApp copy: sum first, then the rundown, no list of January dates", () => {
     const rows = rundownRows(dec, dec.filter((s) => s.makeup_for), inv, { who: "client", now });
     const text = invoiceText(inv, "Sarah Jacobs", "GRIZZ", {
       style: "whatsapp",
@@ -105,12 +105,10 @@ describe("invoice rundown (layout 3)", () => {
     }).replace(/[\u00a0\u202f]/g, " ");
     const total = text.indexOf("*Total due: R2 100*");
     const rundown = text.indexOf("*December rundown*");
-    const january = text.indexOf("*January sessions*");
     expect(total).toBeGreaterThan(0);
     expect(rundown).toBeGreaterThan(total);
-    expect(january).toBeGreaterThan(rundown);
     expect(text).toContain("Thu 17 · 🔵 Coach cancelled · − R350");
-    // December credits sit in the rundown, not again under January.
-    expect(text.slice(january, text.indexOf("*Away*"))).not.toContain("Dec");
+    expect(text).not.toContain("January sessions*");
+    expect(text).not.toContain("Tue 5 Jan");
   });
 });

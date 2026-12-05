@@ -591,11 +591,16 @@ export function invoiceText(inv: SessionInvoice, clientName: string, coachName: 
     "",
     ...(opts.sum?.length ? [b(`Total due: ${sessionMoney(inv.total, inv.currency)}`), ...sumLines.slice(0, -1)] : []),
     ...(rundown ? ["", b(`${monthLabel(rundown.month).split(" ")[0]} rundown`), ...rundown.rows.map(rundownRow)] : []),
-    "",
-    b(rundown ? `${monthLabel(inv.month).split(" ")[0]} sessions` : "Sessions"),
-    ...(shownPeople.length > 1
-      ? shownPeople.flatMap((p, i) => [...(i ? [""] : []), b(`${p.who} · ${sessionMoney(p.total, inv.currency)}`), ...p.lines.map(row)])
-      : shown.map(row)),
+    // With the rundown, the sum counts this month's sessions: no list of dates (GRIZZ 2026-12-05).
+    ...(rundown
+      ? []
+      : [
+          "",
+          b("Sessions"),
+          ...(shownPeople.length > 1
+            ? shownPeople.flatMap((p, i) => [...(i ? [""] : []), b(`${p.who} · ${sessionMoney(p.total, inv.currency)}`), ...p.lines.map(row)])
+            : shown.map(row)),
+        ]),
     ...(awayLines(inv).length ? ["", b("Away"), ...awayLines(inv)] : []),
     ...(opts.catchUpsOwed && !opts.sum?.length ? ["", b(`🔁 Catch-ups still owed: ${opts.catchUpsOwed}`), "Free: your coach will book them with you."] : []),
     ...(opts.sum?.length ? [] : ["", ...sumLines]),

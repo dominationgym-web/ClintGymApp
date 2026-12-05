@@ -103,15 +103,19 @@ export default function SessionInvoiceView({ invoice, who }: { invoice: SessionI
         </>
       ) : null}
 
-      <Pressable style={[styles.head, open === "sessions" && styles.headOpen]} onPress={() => toggle("sessions")}>
-        <Text style={styles.headText} numberOfLines={1}>
-          🗓️ {month} sessions {open === "sessions" ? "⌄" : "›"}
-        </Text>
-        <Text style={styles.headCount}>
-          {booked} booked{owed?.length ? ` + ${owed.length} catch-up${owed.length === 1 ? "" : "s"}` : ""}
-        </Text>
-      </Pressable>
-      {open === "sessions" ? (
+      {/* With last month's rundown, the sum already counts this month's sessions:
+          no list of dates (GRIZZ 2026-12-05: "we don't need ... Jan sessions"). */}
+      {rows.length ? null : (
+        <Pressable style={[styles.head, open === "sessions" && styles.headOpen]} onPress={() => toggle("sessions")}>
+          <Text style={styles.headText} numberOfLines={1}>
+            🗓️ {month} sessions {open === "sessions" ? "⌄" : "›"}
+          </Text>
+          <Text style={styles.headCount}>
+            {booked} booked{owed?.length ? ` + ${owed.length} catch-up${owed.length === 1 ? "" : "s"}` : ""}
+          </Text>
+        </Pressable>
+      )}
+      {open === "sessions" && !rows.length ? (
         <View style={styles.openBox}>
           {sessionLines.length === 0 ? <Text style={styles.meta}>No sessions this month.</Text> : null}
           {people.map((person) => (
