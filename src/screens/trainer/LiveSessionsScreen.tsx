@@ -19,6 +19,8 @@ import ContractEditor from "@/components/sessions/ContractEditor";
 import CalendarImportModal from "@/components/sessions/CalendarImportModal";
 import { onGuideOpen, takeGuideOpen } from "@/lib/setupGuide";
 import SessionInvoiceView from "@/components/sessions/SessionInvoiceView";
+import { invoiceSum, rundownRows, sumRows } from "@/lib/invoiceRundown";
+import { useInvoiceRundown } from "@/lib/invoiceRundownQuery";
 import SessionTimeChips from "@/components/sessions/SessionTimeChips";
 import { ForecastStrip, LossesCard, TodayMoneyCard, WeekMoneyModal } from "@/components/sessions/SessionEarnings";
 import { TimeOffSection } from "@/components/sessions/BlockTimeModal";
@@ -1848,6 +1850,8 @@ function InvoiceModal({
   const [busy, setBusy] = useState<string | null>(null);
   // Catch-ups still owed go on the sent invoice too (GRIZZ 2026-11-30).
   const owed = useCatchUpsOwed(invoice?.trainer_id, invoice?.client_id, invoice?.client_id ? null : invoice?.guest_name);
+  // Sum first and last month's rundown in the WhatsApp/email copy too (GRIZZ 2026-12-05).
+  const rundown = useInvoiceRundown(invoice);
   if (!invoice) return null;
   const coach = trainer?.business_name?.trim() || trainer?.name || "Your coach";
 
@@ -1897,14 +1901,18 @@ function InvoiceModal({
   };
   const payTo = eftRows(trainer?.eft_details);
   const catchUpsOwed = owed?.length ?? 0;
+  const sum = sumRows(invoiceSum(invoice, catchUpsOwed), invoice.month, invoice.currency);
+  const rundownText = rundown
+    ? { month: rundown.month, rows: rundownRows(rundown.sessions, rundown.catchUps, invoice, { names: rundown.names, who: "client" }) }
+    : undefined;
   const whatsapp = () => {
-    const text = invoiceText(invoice, clientName, coach, { style: "whatsapp", payTo, catchUpsOwed });
+    const text = invoiceText(invoice, clientName, coach, { style: "whatsapp", payTo, catchUpsOwed, sum, rundown: rundownText });
     const digits = whatsappDigits(phone);
     if (digits) Linking.openURL(`https://wa.me/${digits}?text=${encodeURIComponent(text)}`);
     else Share.share({ message: text });
   };
   const sendEmail = () => {
-    const text = invoiceText(invoice, clientName, coach, { style: "email", payTo, catchUpsOwed });
+    const text = invoiceText(invoice, clientName, coach, { style: "email", payTo, catchUpsOwed, sum, rundown: rundownText });
     const subject = `Invoice for ${monthLabel(invoice.month)} sessions · ${coach}`;
     Linking.openURL(`mailto:${email ?? ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`).catch(() =>
       Share.share({ message: text })
