@@ -99,6 +99,7 @@ const INTAKE_ROWS: { key: string; label: string }[] = [
   { key: "activity_level", label: "Activity" },
   { key: "training_goals", label: "Goals" },
   { key: "training_experience", label: "Experience" },
+  { key: "training_years", label: "Training for" },
   { key: "job_stress_level", label: "Work stress" },
   { key: "bedtime", label: "Bedtime" },
 ];
@@ -113,7 +114,7 @@ export function compareIntake(first: Record<string, string> | null, current: Rec
 
 type ArchiveFields = Pick<
   Client,
-  "access_status" | "archived_at" | "first_stint_ended_at" | "returned_at" | "intake_responses" | "first_intake_responses" | "training_level"
+  "access_status" | "archived_at" | "first_stint_ended_at" | "returned_at" | "intake_responses" | "first_intake_responses" | "training_level" | "training_level_set_at"
 >;
 
 /** Archiving hides them and closes their access. Nothing is deleted. */
@@ -140,6 +141,8 @@ export function bringBackChanges(client: ArchiveFields, nowIso: string): Partial
     // Keep the answers from their very first time, not a later return.
     first_intake_responses: client.first_intake_responses ?? client.intake_responses,
     intake_responses: {},
+    // Asked again; the trainer decides again.
     training_level: null,
+    training_level_set_at: null,
   };
 }

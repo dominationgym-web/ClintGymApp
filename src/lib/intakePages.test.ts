@@ -8,7 +8,8 @@ const done: IntakeRequired = {
   weightKg: "70",
   activity: "Lightly active",
   goals: ["Get stronger"],
-  experience: "Beginner",
+  trainingYears: "1-3 years",
+  mainLifts: ["Deadlift"],
   occupationType: "Desk / office",
   eatsBreakfast: false,
   currentlyTraining: true,
@@ -33,6 +34,10 @@ describe("intake pages", () => {
     expect(firstIntakeProblem({ ...done, currentlyTraining: null, hasInjury: null })?.page).toBe(5);
   });
 
+  it("asks for the lifts unless they've never trained", () => {
+    expect(intakePageProblem(1, { ...done, mainLifts: [] })?.title).toBe("Your training experience");
+    expect(intakePageProblem(1, { ...done, trainingYears: "Never", mainLifts: [] })).toBeNull();
+  });
   it("asks which days they train", () => {
     expect(intakePageProblem(5, { ...done, trainingDays: [] })?.title).toBe("Your training days");
   });
