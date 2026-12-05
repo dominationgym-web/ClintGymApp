@@ -145,7 +145,11 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
   const planChanged = () => setPlanKey((k) => k + 1);
   // Which tap-to-open heading on the Training tab is open.
   // Opened from an alert (recovery check, foundation, training level): its "things to check" line starts open.
-  const [trainingOpen, setTrainingOpen] = useState<string | null>(route.params.open ?? (route.params.tab === "training" ? "checks" : null));
+  // From a notification (GRIZZ, 2026-12-05) `open` can be an Overview heading instead.
+  const opensOnOverview = route.params.open === "injuries" || route.params.open === "login" || route.params.open === "plan";
+  const [trainingOpen, setTrainingOpen] = useState<string | null>(
+    (!opensOnOverview && route.params.open) || (route.params.tab === "training" ? "checks" : null)
+  );
   const toggleTraining = (key: string) => setTrainingOpen((k) => (k === key ? null : key));
   // Which alert cards have something to show, for the "things to check" line.
   const [checks, setChecks] = useState<Record<string, boolean>>({});
@@ -154,7 +158,28 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
     return { recovery: report("recovery"), injury: report("injury"), preStart: report("preStart"), pain: report("pain") };
   }, []);
   // Which tap-to-open heading on the Overview is open (review 2026-10-18: a shorter Overview).
-  const [overviewOpen, setOverviewOpen] = useState<string | null>(null);
+  const [overviewOpen, setOverviewOpen] = useState<string | null>(opensOnOverview ? route.params.open ?? null : null);
+  // Opened from a notification on one heading: scroll down to it once the page is laid out.
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const scrollToOpen = useRef<string | null>(route.params.open ?? null);
+  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (scrollTimer.current) clearTimeout(scrollTimer.current);
+  }, []);
+  const foldMark = (name: string) => (
+    <View
+      onLayout={(e) => {
+        if (scrollToOpen.current !== name) return;
+        const y = e.nativeEvent.layout.y;
+        // Cards above it may still be loading: wait for the page to settle, then go.
+        if (scrollTimer.current) clearTimeout(scrollTimer.current);
+        scrollTimer.current = setTimeout(() => {
+          scrollToOpen.current = null;
+          scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
+        }, 700);
+      }}
+    />
+  );
   const toggleOverview = (key: string) => setOverviewOpen((k) => (k === key ? null : key));
   const [client, setClient] = useState<Client | null>(null);
   const [checkins, setCheckins] = useState<Checkin[]>([]);
@@ -585,7 +610,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
       />
       {/* On a laptop the tabs run along the top (GRIZZ, 2026-10-27). */}
       {wide ? tabBar : null}
-      <ScrollView key={tab} contentContainerStyle={{ padding: 20, paddingBottom: 32 }}>
+      <ScrollView ref={scrollRef} key={tab} contentContainerStyle={{ padding: 20, paddingBottom: 32 }}>
         <View style={styles.headerRow}>
           <ClientAvatar name={client.name} path={client.avatar_path} size={72} />
           <View style={{ flex: 1 }}>
@@ -671,6 +696,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             )}
 
             {/* The rest under tap-to-open headings (review 2026-10-18: GRIZZ hates scrolling). */}
+            {foldMark("plan")}
             <FoldSection
               icon="💳"
               title="Plan & payment"
@@ -817,6 +843,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
               )}
             </FoldSection>
 
+            {foldMark("injuries")}
             <FoldSection
               icon="🩹"
               title="Injuries"
@@ -906,6 +933,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             </FoldSection>
 
             {/* Can't log in: their log-in email, fix a typo, or a new password (GRIZZ, 2026-11-09). */}
+            {foldMark("login")}
             {client.id !== trainer?.id && (
               <FoldSection icon="🔑" title="Log-in help" hint="Forgot password or wrong email" open={overviewOpen === "login"} onToggle={() => toggleOverview("login")}>
                 <LoginHelp userId={client.id} name={client.name} phone={client.phone} />
@@ -1059,6 +1087,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             {/* Right under the calendar, so the trainer sees how to tell the client (GRIZZ, 2026-10-19). */}
             {trainer && <WorkoutsSavedButton clientId={client.id} clientName={client.name} trainerId={trainer.id} changeKey={planKey} onSent={markSent} />}
             {/* Alerts tucked under one line (GRIZZ, 2026-10-20: simpler Training tab). They still load, so the line counts them. */}
+            {foldMark("checks")}
             <ChecksFold
               count={Object.values(checks).filter(Boolean).length + (client.foundation_status === "suggested" ? 1 : 0)}
               open={trainingOpen === "checks"}
@@ -1100,6 +1129,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             <TrainingSection title="Abs and cardio" open={trainingOpen === "extras"} onToggle={() => toggleTraining("extras")}>
               <ClientExtrasCard client={client} onChanged={(change) => setClient((c) => (c ? { ...c, ...change } : c))} />
             </TrainingSection>
+            {foldMark("videos")}
             <TrainingSection title="Form videos" open={trainingOpen === "videos"} onToggle={() => toggleTraining("videos")}>
               {trainer && <ClientFormVideos client={client} trainerId={trainer.id} />}
             </TrainingSection>
@@ -1110,6 +1140,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             <TrainingSection title="Other exercise" open={trainingOpen === "other"} onToggle={() => toggleTraining("other")}>
               <OtherActivityCard clientId={client.id} role="trainer" />
             </TrainingSection>
+            {foldMark("history")}
             <TrainingSection title="History from another app" open={trainingOpen === "history"} onToggle={() => toggleTraining("history")}>
               <HistoryImportCard clientId={client.id} role="trainer" />
             </TrainingSection>
@@ -1139,9 +1170,11 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
                 />
               )}
             </TrainingSection>
+            {foldMark("progress")}
             <TrainingSection title="Progress graphs" open={trainingOpen === "progress"} onToggle={() => toggleTraining("progress")}>
               <ProgressCard clientId={client.id} role="trainer" />
             </TrainingSection>
+            {foldMark("log")}
             <TrainingSection title="Training log, last 2 weeks" open={trainingOpen === "log"} onToggle={() => toggleTraining("log")}>
               <TrainerTrainingLog
                 logs={workoutLogs}

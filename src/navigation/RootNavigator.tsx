@@ -68,7 +68,8 @@ function useLockedOut(role: string | null, profile: unknown) {
 let initialWidgetUrlTaken = false;
 
 function openWidgetSession(id: string) {
-  navigationRef.navigate("LiveSessions", { tab: "todo", openSession: id || undefined });
+  // On the 1 on 1 side's Today tab, switching to it first (GRIZZ, 2026-12-05).
+  openRoute({ stack: "trainer", screen: "OneToday", openSession: id || undefined });
 }
 
 // The open pages, so switching light/dark (which remounts this) lands you back where you were.

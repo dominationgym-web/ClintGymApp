@@ -138,18 +138,42 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
   useEffect(() => {
     if (!only && route.params?.tab) setTab(route.params.tab);
   }, [only, route.params?.tab]);
-  // A tap on a name on the home-screen calendar widget (0214): open that
-  // session's sheet once the sessions have loaded.
-  const widgetSession = only ? undefined : route.params?.openSession;
+  // A tap on a name on the home-screen calendar widget (0214), or on a
+  // notification about a session (GRIZZ, 2026-12-05): open that session's
+  // sheet once the sessions have loaded. A session outside the loaded months
+  // is fetched on its own.
+  const params = route.params as { openSession?: string; focus?: "catchUps"; tapped?: number } | undefined;
+  const widgetSession = params?.openSession;
   useEffect(() => {
     if (!widgetSession || loading) return;
-    const s = sessions.find((x) => x.id === widgetSession);
-    navigation.setParams({ openSession: undefined });
-    if (s) {
-      setTab("todo");
+    navigation.setParams({ openSession: undefined } as never);
+    const show = (s: LiveSession) => {
+      setTab(only ?? "todo");
       setOpen(s);
-    }
-  }, [widgetSession, loading, sessions, navigation]);
+    };
+    const s = sessions.find((x) => x.id === widgetSession);
+    if (s) show(s);
+    else
+      supabase
+        .from("live_sessions")
+        .select("*")
+        .eq("id", widgetSession)
+        .maybeSingle()
+        .then(({ data }) => data && show(data as LiveSession));
+  }, [widgetSession, loading, sessions, navigation, only]);
+  // "Find a gap for 3 catch-ups": scroll Today down to the catch-ups.
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const catchUpsY = useRef<number | null>(null);
+  const focus = params?.focus;
+  useEffect(() => {
+    if (focus !== "catchUps" || loading) return;
+    navigation.setParams({ focus: undefined } as never);
+    setTab(only ?? "todo");
+    // After the page has laid out.
+    setTimeout(() => {
+      if (catchUpsY.current != null) scrollRef.current?.scrollTo({ y: Math.max(0, catchUpsY.current - 12), animated: true });
+    }, 350);
+  }, [focus, loading, navigation, only, params?.tapped]);
   // Back on the tab's own page each time the trainer comes to the tab.
   useFocusEffect(
     useCallback(() => {
@@ -246,6 +270,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
         <ActivityIndicator color={themeText(BRAND_GOLD)} style={{ marginTop: 24 }} />
       ) : (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={themeText(BRAND_GOLD)} />}
@@ -283,6 +308,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
               onOpen={setOpen}
               onGo={setTab}
               onChanged={load}
+              onCatchUpsY={(y) => (catchUpsY.current = y)}
             />
           )}
           {/* Money under the day's sessions (critique, 2026-11-04): the trainer opens
@@ -515,6 +541,7 @@ function ToDo({
   onOpen,
   onGo,
   onChanged,
+  onCatchUpsY,
 }: {
   todo: LiveSession[];
   /** Today's list (shared with the home-screen widget, dayRows). */
@@ -529,6 +556,8 @@ function ToDo({
   onOpen: (s: LiveSession) => void;
   onGo: (t: Tab) => void;
   onChanged: () => void;
+  /** Where the catch-ups start on the page, for a notification to scroll to. */
+  onCatchUpsY?: (y: number) => void;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
   const done = async (s: LiveSession) => {
@@ -613,7 +642,9 @@ function ToDo({
       })}
 
       {/* Book by the end of the month, or credit / move to next month before invoicing (GRIZZ, 2026-11-02). */}
-      <CatchUpRows catchUps={catchUps} name={who} onCatchUp={onCatchUp} onChanged={onChanged} />
+      <View onLayout={(e) => onCatchUpsY?.(e.nativeEvent.layout.y)}>
+        <CatchUpRows catchUps={catchUps} name={who} onCatchUp={onCatchUp} onChanged={onChanged} />
+      </View>
 
     </>
   );
