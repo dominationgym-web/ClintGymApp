@@ -59,6 +59,8 @@ type Props = NativeStackScreenProps<TrainerStackParamList, "ProgramBuilder">;
 
 const blankSlot = (): DraftExercise => ({ exerciseId: null, exerciseName: "", sets: 3, reps: "8-12", restSeconds: 120 });
 const blankSession = (day: number): DraftSession => ({ day, title: "", exercises: Array.from({ length: 6 }, blankSlot) });
+// True when a day has anything the trainer picked or typed.
+const hasWork = (s: DraftSession) => !!s.title.trim() || s.exercises.some((e) => e.kind === "cardio" || !!e.exerciseId || !!e.exerciseName.trim());
 const SHORT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 // Design a weekly program: tick the training days, then for each day pick 4,
@@ -74,6 +76,9 @@ export default function ProgramBuilderScreen({ navigation, route }: Props) {
   // Monday, Wednesday and Friday to start with.
   const [sessions, setSessions] = useState<DraftSession[]>(() => [1, 3, 5].map(blankSession));
   const [activeDay, setActiveDay] = useState(1);
+  // Days unticked under Training days, with their exercises, so ticking the
+  // day again brings them back instead of a blank day (GRIZZ 2026-12-07).
+  const [offDays, setOffDays] = useState<DraftSession[]>([]);
   const [picking, setPicking] = useState<number | null>(null);
   // "+ Superset" (GRIZZ 2026-11-17): the slot whose superset partner is being picked.
   const [pairing, setPairing] = useState<number | null>(null);
@@ -117,6 +122,7 @@ export default function ProgramBuilderScreen({ navigation, route }: Props) {
     setActiveDay(d.activeDay);
     setPlace(d.place);
     if (d.abs) setAbs(d.abs);
+    setOffDays(d.offDays ?? []);
   };
   const snapshot = (d: ProgramDraft) => JSON.stringify({ ...d, activeDay: 0 });
 
@@ -188,7 +194,7 @@ export default function ProgramBuilderScreen({ navigation, route }: Props) {
 
   useEffect(() => {
     if (!trainer || !draftReady || done.current) return;
-    const current: ProgramDraft = { name, howTo, warmUp, sessions, activeDay, place, abs };
+    const current: ProgramDraft = { name, howTo, warmUp, sessions, activeDay, place, abs, ...(offDays.length > 0 ? { offDays } : {}) };
     if (!hasDraft.current) {
       // Nothing worth keeping yet: a blank new program, or a saved one only looked at.
       if (baseline.current ? snapshot(current) === baseline.current : isEmptyDraft(current)) return;
@@ -197,7 +203,7 @@ export default function ProgramBuilderScreen({ navigation, route }: Props) {
     pending.current = current;
     const timer = setTimeout(flush, 600);
     return () => clearTimeout(timer);
-  }, [trainer?.id, draftReady, name, howTo, warmUp, sessions, activeDay, place, abs]);
+  }, [trainer?.id, draftReady, name, howTo, warmUp, sessions, activeDay, place, abs, offDays]);
 
   // Leaving the screen saves straight away whatever is still waiting.
   useEffect(() => () => void flush(), []);
@@ -234,13 +240,32 @@ export default function ProgramBuilderScreen({ navigation, route }: Props) {
   const titleFor = (s: DraftSession) => s.title.trim() || defaultSessionTitle(sessionIndex(s.day));
 
   const toggleDay = (day: number) => {
-    if (sessions.some((s) => s.day === day)) {
-      const next = sessions.filter((s) => s.day !== day);
-      setSessions(next);
-      if (activeDay === day && next.length > 0) setActiveDay(next[0].day);
+    const existing = sessions.find((s) => s.day === day);
+    if (existing) {
+      const takeOff = () => {
+        const next = sessions.filter((s) => s.day !== day);
+        setSessions(next);
+        if (hasWork(existing)) setOffDays((prev) => [...prev.filter((s) => s.day !== day), existing]);
+        if (activeDay === day && next.length > 0) setActiveDay(next[0].day);
+      };
+      if (!hasWork(existing)) return takeOff();
+      // A day with exercises asks first: the Training days row sits right
+      // above the day tabs, and tapping the wrong Mon is easy.
+      const dayName = WEEKDAY_NAMES[day - 1];
+      const count = existing.exercises.filter((e) => e.kind === "cardio" || e.exerciseId || e.exerciseName.trim()).length;
+      Alert.alert(
+        `Take ${dayName} off the program?`,
+        `${count} exercise${count === 1 ? "" : "s"} on ${dayName}. They're kept: tap ${SHORT_DAYS[day - 1]} again to bring them back.`,
+        [
+          { text: `Keep ${dayName}`, style: "cancel", onPress: () => setActiveDay(day) },
+          { text: "Take it off", style: "destructive", onPress: takeOff },
+        ],
+      );
       return;
     }
-    setSessions([...sessions, blankSession(day)].sort((a, b) => a.day - b.day));
+    const back = offDays.find((s) => s.day === day);
+    setOffDays((prev) => prev.filter((s) => s.day !== day));
+    setSessions([...sessions, back ?? blankSession(day)].sort((a, b) => a.day - b.day));
     setActiveDay(day);
   };
 
