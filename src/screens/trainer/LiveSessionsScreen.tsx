@@ -1913,9 +1913,32 @@ function InvoiceModal({
       {
         text: "Send",
         onPress: () =>
-          act("send", () => supabase.rpc("send_session_invoice", { p_id: invoice.id }), inApp ? `${clientName.split(" ")[0]} has it.` : "Marked as sent."),
+          act(
+            "send",
+            () => (inApp ? supabase.rpc("send_session_invoice", { p_id: invoice.id }) : supabase.rpc("mark_session_invoice_sent", { p_id: invoice.id })),
+            inApp ? `${clientName.split(" ")[0]} has it.` : "Marked as sent."
+          ),
       },
     ]);
+  // Already sent it on WhatsApp or email: lock it as sent, no notification
+  // (GRIZZ 2026-12-07: "it hasn't allowed me to mark it as sent", 0252).
+  const markSent = () =>
+    Alert.alert(`Mark ${clientName}'s invoice as sent?`, "For when you've already sent it yourself on WhatsApp or email. No notification goes out. Marking it sent locks it; later changes go on next month's.", [
+      { text: "Back", style: "cancel" },
+      { text: "Mark as sent", onPress: () => act("marked", () => supabase.rpc("mark_session_invoice_sent", { p_id: invoice.id }), "Marked as sent.") },
+    ]);
+  // After sharing a draft, ask straight away so it doesn't stay a draft.
+  const askAfterShare = () => {
+    if (invoice.status !== "draft") return;
+    setTimeout(
+      () =>
+        Alert.alert("Did you send it?", `Mark ${clientName}'s invoice as sent once it's gone. No notification goes out.`, [
+          { text: "Not yet", style: "cancel" },
+          { text: "Mark as sent", onPress: () => act("marked", () => supabase.rpc("mark_session_invoice_sent", { p_id: invoice.id }), "Marked as sent.") },
+        ]),
+      1500
+    );
+  };
   const paid = (p: boolean) => act("paid", () => supabase.rpc("set_session_invoice_paid", { p_id: invoice.id, p_paid: p }));
   // A couple: one invoice (the usual) or split, before sending (GRIZZ, 2026-11-18).
   const setOne = async (one: boolean) => {
@@ -1943,6 +1966,7 @@ function InvoiceModal({
     const digits = whatsappDigits(phone);
     if (digits) Linking.openURL(`https://wa.me/${digits}?text=${encodeURIComponent(text)}`);
     else Share.share({ message: text });
+    askAfterShare();
   };
   const sendEmail = () => {
     const text = invoiceText(invoice, clientName, coach, { style: "email", payTo, catchUpsOwed, sum, rundown: rundownText });
@@ -1950,6 +1974,7 @@ function InvoiceModal({
     Linking.openURL(`mailto:${email ?? ""}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`).catch(() =>
       Share.share({ message: text })
     );
+    askAfterShare();
   };
 
   return (
@@ -1968,6 +1993,15 @@ function InvoiceModal({
                     <Text style={styles.buttonText}>{inApp ? `Send to ${clientName.split(" ")[0]}` : "Mark as sent"}</Text>
                   )}
                 </Pressable>
+                {inApp ? (
+                  <Pressable style={styles.outline} onPress={markSent} disabled={!!busy}>
+                    {busy === "marked" ? (
+                      <ActivityIndicator color={themeText(BRAND_GOLD)} />
+                    ) : (
+                      <Text style={styles.outlineText}>Sent it on WhatsApp or email? Mark as sent</Text>
+                    )}
+                  </Pressable>
+                ) : null}
                 {pair ? (
                   <Pressable style={styles.outline} onPress={() => setOne(!pair.one_invoice)} disabled={!!busy}>
                     {busy === "pair" ? (

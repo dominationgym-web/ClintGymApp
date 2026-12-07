@@ -1998,6 +1998,7 @@ export interface Database {
       set_pair_invoice: { Args: { p_id: string; p_one: boolean; p_payer: "a" | "b" | null }; Returns: SessionPair };
       end_session_pair: { Args: { p_id: string }; Returns: SessionPair };
       send_session_invoice: { Args: { p_id: string }; Returns: SessionInvoice };
+      mark_session_invoice_sent: { Args: { p_id: string }; Returns: SessionInvoice };
       set_session_invoice_paid: { Args: { p_id: string; p_paid: boolean }; Returns: SessionInvoice };
       send_trainer_problem_message: { Args: { p_problem: string; p_body: string }; Returns: TrainerProblemMessage };
       set_trainer_problem_status: { Args: { p_problem: string; p_status: TrainerProblemStatus }; Returns: undefined };
