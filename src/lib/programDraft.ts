@@ -19,6 +19,10 @@ export type ProgramDraft = {
   activeDay: number;
   place: ExercisePlace;
   abs?: AbsChoice;
+  // Days taken off the program, kept so ticking the day again brings its
+  // exercises back (GRIZZ 2026-12-07: tapped Mon under Training days by
+  // mistake and lost Monday). Never saved into the program itself.
+  offDays?: DraftSession[];
 };
 
 /** A draft as the Programs tab lists it. */
@@ -74,6 +78,7 @@ function fromRow(row: { name: string; data: unknown }): ProgramDraft | null {
     activeDay: data.activeDay ?? data.sessions[0]?.day ?? 1,
     place: data.place ?? "gym",
     abs: data.abs,
+    ...(Array.isArray(data.offDays) && data.offDays.length > 0 ? { offDays: data.offDays } : {}),
   };
 }
 
@@ -190,6 +195,7 @@ export async function syncPhoneDraft(trainerId: string): Promise<void> {
     activeDay: local.activeDay ?? 1,
     place: local.place ?? "gym",
     abs: local.abs,
+    ...(Array.isArray(local.offDays) && local.offDays.length > 0 ? { offDays: local.offDays } : {}),
   };
   if (await upsert(trainerId, id, local.programId ?? null, draft)) {
     await AsyncStorage.setItem(key(trainerId), JSON.stringify({ ...local, id, synced: true })).catch(() => undefined);
