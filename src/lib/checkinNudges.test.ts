@@ -16,3 +16,13 @@ describe("check-in nudges", () => {
     expect(firstName("")).toBe("them");
   });
 });
+
+import { missingCheckinTone } from "@/lib/checkinNudges";
+describe("missingCheckinTone", () => {
+  it("is calm in the morning and red in the evening", () => {
+    expect(missingCheckinTone(7)).toBe("grey");
+    expect(missingCheckinTone(12)).toBe("orange");
+    expect(missingCheckinTone(16)).toBe("orange");
+    expect(missingCheckinTone(17)).toBe("red");
+  });
+});

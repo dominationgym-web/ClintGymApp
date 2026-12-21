@@ -7,6 +7,8 @@ import { ScrollView } from "@/components/ScrollView";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { ClientStackParamList } from "@/navigation/types";
 import { findSection } from "@/lib/sections";
+import { NUTRITION_GUIDE } from "@/lib/nutrition";
+import { useMuscleGuide } from "@/hooks/useMuscleGuide";
 import { BRAND_GOLD } from "@/lib/brand";
 import { getSleepReminderEnabled, setSleepReminderEnabled } from "@/lib/sleepReminderSetting";
 import { scheduleSleepReminders } from "@/lib/notifications";
@@ -32,8 +34,9 @@ import FoldSection from "@/components/FoldSection";
 type Props = NativeStackScreenProps<ClientStackParamList, "Section">;
 
 const MUSCLE_GUIDE_TITLE = "Muscle building: your BMR and macros";
-export const PROTEIN_COOKING_TITLE = "Cooking ideas for your protein";
+export const PROTEIN_COOKING_TITLE = "Cooking ideas and sauces";
 export const LIGHT_SAUCES_TITLE = "Low-calorie sauces";
+const COUNT_IT_TITLE = "Count it yourself";
 
 // One of the menu sections. A section with content shows each part as a
 // heading the client taps to open (one at a time), so they can jump to what
@@ -43,27 +46,71 @@ export default function SectionScreen({ route }: Props) {
   const [open, setOpen] = useState<string | null>(route.params.open ?? null);
   const closeTopic = useCallback(() => setOpen(null), []);
   useStepBack(open !== null, closeTopic);
+  const muscleGuide = useMuscleGuide(section?.key === "nutrition");
   if (!section) return <View style={styles.container} />;
 
   const parts: { title: string; body: React.ReactNode; icon?: string; tag?: SupplementLevel }[] = [];
   if (section.key === "nutrition") {
+    // Seven headings, not twelve (app review, GRIZZ 2026-12-21): pieces that
+    // say the same kind of thing share one heading.
+    const [health, portions, water, goodToKnow] = NUTRITION_GUIDE;
     parts.push({ title: COACH_MEAL_PLAN_TITLE, icon: "🥗", body: <ClientDietPlanView shop={route.params.shop} /> });
-    // Muscle Year (GRIZZ, 2026-10-24): BMR, macros and the 2-weekly weight check.
-    // The meal plan itself is the coach's (GRIZZ, 2026-11-02): it opens under
-    // the heading above, where the client swaps foods and puts in their own meals.
-    parts.push({ title: MUSCLE_GUIDE_TITLE, icon: "💪", body: <MuscleBuildingGuide /> });
+    // Muscle Year (GRIZZ, 2026-10-24): BMR, macros and the 2-weekly weight
+    // check. Only for clients building muscle: a fat-loss client doesn't need it.
+    if (muscleGuide) parts.push({ title: MUSCLE_GUIDE_TITLE, icon: "💪", body: <MuscleBuildingGuide /> });
+    parts.push({
+      title: "Your plate",
+      icon: "✋",
+      body: (
+        <>
+          <GuideGroupCard group={portions} accent={section.accent} />
+          <FoodGroupExamples />
+        </>
+      ),
+    });
     // Five simple ways to cook each protein, and light sauces (GRIZZ, 2026-10-27).
-    parts.push({ title: PROTEIN_COOKING_TITLE, icon: "🍳", body: <ProteinCookingIdeas /> });
-    parts.push({ title: LIGHT_SAUCES_TITLE, icon: "🥣", body: <LightSauces /> });
-    parts.push({ title: "Meal builder", icon: "🍽️", body: <MealBuilder /> });
-    parts.push({ title: "Calorie calculator", icon: "🔢", body: <CalorieCalculator /> });
-    // Right under the calorie calculator (GRIZZ, 2026-10-12). One short card; the
-    // full Understanding Insulin and Understanding Carbs open inside it (2026-10-18).
-    parts.push({ title: CARBS_IN_SHORT.title, icon: "🍚", body: <CarbsInShort /> });
-    parts.push({ title: "Build your plate", icon: "🥦", body: <FoodGroupExamples /> });
+    parts.push({
+      title: PROTEIN_COOKING_TITLE,
+      icon: "🍳",
+      body: (
+        <>
+          <ProteinCookingIdeas />
+          <Text style={styles.subHeading}>{LIGHT_SAUCES_TITLE}</Text>
+          <LightSauces />
+        </>
+      ),
+    });
+    parts.push({
+      title: COUNT_IT_TITLE,
+      icon: "🔢",
+      body: (
+        <>
+          <MealBuilder />
+          <Text style={styles.subHeading}>Calorie calculator</Text>
+          <CalorieCalculator />
+        </>
+      ),
+    });
+    // The short carb card, then why the scale jumps after carbs.
+    parts.push({
+      title: "Carbs",
+      icon: "🍚",
+      body: (
+        <>
+          <CarbsInShort />
+          <Text style={styles.subHeading}>{water.heading}</Text>
+          <GuideGroupCard group={water} accent={section.accent} />
+        </>
+      ),
+    });
+    parts.push({
+      title: goodToKnow.heading,
+      icon: goodToKnow.icon,
+      body: <GuideGroupCard group={{ ...goodToKnow, hook: health.hook, points: [...health.points, ...goodToKnow.points] }} accent={section.accent} />,
+    });
   }
   if (section.key === "womensHealthReset") parts.push({ title: "Cycle tracker", icon: "🗓️", body: <CycleTracker /> });
-  for (const group of section.content ?? []) {
+  for (const group of section.key === "nutrition" ? [] : section.content ?? []) {
     parts.push({
       title: group.heading,
       icon: group.icon,
@@ -82,7 +129,8 @@ export default function SectionScreen({ route }: Props) {
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       {/* One short line instead of a big title card (critique, 2026-11-04): the header already says where you are. */}
-      <Text style={styles.lead}>{section.summary}</Text>
+      {/* Nutrition's headings say it all (no doubling up, GRIZZ 2026-12-05). */}
+      {section.key !== "nutrition" && <Text style={styles.lead}>{section.summary}</Text>}
       {section.key === "sleepRecovery" && <SleepReminderToggle />}
       {section.key === "womensHealthReset" && <ResetProgramLink />}
       {parts.length > 0 ? (
@@ -171,6 +219,7 @@ function SleepReminderToggle() {
 
 const styles = themedStyles({
   lead: { color: "#94A3B8", fontSize: 14, lineHeight: 20, marginBottom: 14 },
+  subHeading: { color: BRAND_GOLD, fontSize: 15, fontWeight: "700", marginTop: 8, marginBottom: 8 },
   partHeader: {
     flexDirection: "row",
     justifyContent: "space-between",

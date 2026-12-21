@@ -286,13 +286,12 @@ export default function ClientCalendarView({
             marks={marks}
             coachAway={Object.fromEntries(weekDates(monday).map((d) => [d, !!holidayOn(holidays, d)]))}
             client
+            // One line, not seven Rest rows, unless today can catch up a missed workout.
+            emptyWeekText={catchUpDates.length === 0 ? (hasAny ? "Nothing on your calendar this week." : "Your coach hasn't put workouts on your calendar yet. They'll show here as soon as they do.") : undefined}
           />
-          {!selected && (
-            <Text style={styles.helper}>
-              {hasAny
-                ? "Your coach plans your workouts here. Tap a day to see what's on."
-                : "Your coach hasn't put workouts on your calendar yet. They'll show here as soon as they do."}
-            </Text>
+          {!selected && hasAny && <Text style={styles.helper}>Your coach plans your workouts here. Tap a day to see what's on.</Text>}
+          {!selected && !hasAny && catchUpDates.length > 0 && (
+            <Text style={styles.helper}>Your coach hasn't put workouts on your calendar yet. They'll show here as soon as they do.</Text>
           )}
       </View>
       <Modal visible={!!selected} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setSelected(null)}>

@@ -1512,7 +1512,7 @@ export default function ExerciseLibraryScreen() {
               </Text>
             ) : (
               <>
-                <GymHomeTabs current={place} onChange={choosePlace} accent="#22C55E" />
+                <GymHomeTabs current={place} onChange={choosePlace} accent={BRAND_GOLD} />
                 <TextInput
                   style={[styles.input, { marginBottom: 10 }]}
                   value={search}

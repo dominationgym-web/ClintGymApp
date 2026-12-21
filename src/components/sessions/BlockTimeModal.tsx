@@ -176,12 +176,15 @@ export function TimeOffSection({
   currency,
   name,
   onChanged,
+  leading,
 }: {
   day: string;
   sessions: LiveSession[];
   currency: BillingCurrency;
   name: (s: Pick<LiveSession, "client_id" | "guest_name">) => string;
   onChanged: () => void;
+  /** A small button put first in the row of day buttons (Bring in on the calendar). */
+  leading?: React.ReactNode;
 }) {
   const { trainer } = useAuth();
   const [blocks, setBlocks] = useState<TrainerTimeOff[]>([]);
@@ -232,12 +235,16 @@ export function TimeOffSection({
         </View>
       ))}
       {/* Away for days: a holiday, which the clients see on their app (0205). */}
-      <Pressable style={styles.outline} onPress={() => setHoliday(true)}>
-        <Text style={styles.outlineText}>🌴 Holiday from {dayLabel(`${day}T12:00:00`)}</Text>
-      </Pressable>
-      <Pressable style={styles.outline} onPress={() => setBlocking(true)}>
-        <Text style={styles.outlineText}>Block out time from {dayLabel(`${day}T12:00:00`)}</Text>
-      </Pressable>
+      {/* One row of small buttons under the big Book button (app review, 2026-12-21). The day is in the heading above. */}
+      <View style={styles.smallRow}>
+        {leading}
+        <Pressable style={styles.smallOutline} onPress={() => setHoliday(true)} accessibilityLabel={`Holiday from ${dayLabel(`${day}T12:00:00`)}`}>
+          <Text style={styles.smallOutlineText}>🌴 Holiday</Text>
+        </Pressable>
+        <Pressable style={styles.smallOutline} onPress={() => setBlocking(true)} accessibilityLabel={`Block out time from ${dayLabel(`${day}T12:00:00`)}`}>
+          <Text style={styles.smallOutlineText}>Block out</Text>
+        </Pressable>
+      </View>
       {coming.length ? <Text style={styles.label}>Your time off</Text> : null}
       {coming.map((b) => (
         <View key={b.id} style={styles.blockRow}>
@@ -301,4 +308,7 @@ const styles = themedStyles({
   buttonText: { color: "#0F172A", fontWeight: "800", fontSize: 15 },
   outline: { borderWidth: 1, borderColor: BRAND_GOLD, borderRadius: 10, padding: 11, alignItems: "center", marginTop: 8 },
   outlineText: { color: BRAND_GOLD, fontWeight: "700", fontSize: 14 },
+  smallRow: { flexDirection: "row", gap: 8, marginTop: 8 },
+  smallOutline: { flex: 1, borderWidth: 1, borderColor: BRAND_GOLD, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 4, alignItems: "center" },
+  smallOutlineText: { color: BRAND_GOLD, fontWeight: "700", fontSize: 13 },
 });

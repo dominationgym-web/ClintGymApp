@@ -169,3 +169,14 @@ export function blockOfWeek(week: number): 1 | 2 | 3 | 4 | null {
   if (week < 1 || week > 52) return null;
   return (Math.floor((week - 1) / 13) + 1) as 1 | 2 | 3 | 4;
 }
+
+/**
+ * Whether Nutrition shows "Muscle building: your BMR and macros" (app review,
+ * GRIZZ 2026-12-21): only for clients building muscle. That's a meal plan set
+ * to gain, a Muscle Year program, or goals that say muscle, bulk, mass or size.
+ */
+export function wantsMuscleGuide(p: { goals?: string | null; mealGoal?: string | null; programName?: string | null }): boolean {
+  if (p.mealGoal === "gain") return true;
+  if (p.programName && /^muscle year/i.test(p.programName.trim())) return true;
+  return /\b(muscle|muscles|bulk|bulking|mass|size|gain weight|put on weight)\b/i.test(p.goals ?? "");
+}

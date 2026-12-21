@@ -37,6 +37,7 @@ export default function WeekCalendar({
   logged,
   belowDay,
   coachAway,
+  emptyWeekText,
 }: {
   monday: string;
   onChangeWeek: (direction: -1 | 1) => void;
@@ -58,9 +59,21 @@ export default function WeekCalendar({
   belowDay?: (date: string) => React.ReactNode;
   /** Days the coach is on holiday (0205), shown in the day's slot. */
   coachAway?: Record<string, boolean>;
+  /** When given, a week with nothing on any day shows this one line instead of seven "Rest" rows (app review, 2026-12-21). */
+  emptyWeekText?: string;
 }) {
   const days = weekDates(monday);
   const thisWeek = days.includes(today);
+  const isEmpty = (date: string) => {
+    const plan = plans[date] ?? { extras: [] };
+    const main = moves?.[date] === "missed" ? undefined : plan.main;
+    const mark = marks?.[date];
+    return (
+      !coachAway?.[date] && !main && !mark?.live && !(client && mark?.done) && !(!client && logged?.[date]) &&
+      plan.extras.length === 0 && (recovery?.[date] ?? []).length === 0 && (stability?.[date] ?? []).length === 0
+    );
+  };
+  const wholeWeekEmpty = !!emptyWeekText && days.every(isEmpty);
   return (
     <View>
       <View style={styles.header}>
@@ -75,7 +88,8 @@ export default function WeekCalendar({
           <Text style={styles.arrow}>›</Text>
         </Pressable>
       </View>
-      {days.map((date, i) => {
+      {wholeWeekEmpty && <Text style={styles.emptyWeek}>{emptyWeekText}</Text>}
+      {!wholeWeekEmpty && days.map((date, i) => {
         const plan = plans[date] ?? { extras: [] };
         const move = moves?.[date];
         const main = move === "missed" ? undefined : plan.main;
@@ -83,7 +97,7 @@ export default function WeekCalendar({
         const rec = recovery?.[date] ?? [];
         const stab = stability?.[date] ?? [];
         const away = !!coachAway?.[date];
-        const empty = !away && !main && !mark?.live && !(client && mark?.done) && !(!client && logged?.[date]) && plan.extras.length === 0 && rec.length === 0 && stab.length === 0;
+        const empty = isEmpty(date);
         return (
           <React.Fragment key={date}>
           <Pressable
@@ -210,4 +224,5 @@ const styles = themedStyles({
   moved: { fontSize: 12, fontWeight: "800" },
   tag: { fontSize: 13, fontWeight: "700" },
   rest: { color: "#64748B", fontSize: 14, marginTop: 8 },
+  emptyWeek: { color: "#CBD5E1", fontSize: 15, textAlign: "center", paddingVertical: 18 },
 });

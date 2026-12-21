@@ -768,7 +768,7 @@ export default function GroupLiveScreen({ route, navigation }: Props) {
                   </View>
                 </>
               )}
-              <GymHomeTabs current={place} onChange={setPlace} accent="#22C55E" />
+              <GymHomeTabs current={place} onChange={setPlace} accent={BRAND_GOLD} />
               <TextInput
                 style={[styles.input, { marginVertical: 8 }]}
                 value={search}

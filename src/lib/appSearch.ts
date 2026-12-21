@@ -35,7 +35,7 @@ export const CLIENT_PAGES: AppPage<keyof ClientTabParamList>[] = [
 ];
 
 export const TRAINER_PAGES: AppPage<keyof TrainerTabParamList>[] = [
-  { tab: "Dashboard", title: "Dashboard", keywords: "dashboard today's compliance alerts flags check-ins" },
+  { tab: "Dashboard", title: "Today", keywords: "today dashboard today's compliance alerts flags check-ins" },
   { tab: "Clients", title: "Clients", keywords: "clients payments plans expiring access" },
   { tab: "Programs", title: "Programs", keywords: "programs workouts build a program weekly quick" },
   { tab: "Trainers", title: "Trainers", keywords: "trainers approve signup" },

@@ -93,6 +93,25 @@ const LINE: Record<string, keyof typeof Ionicons.glyphMap> = {
   "🚫": "ban-outline",
   "🛏️": "bed-outline",
   "🔄": "repeat-outline",
+  "💰": "cash-outline",
+  "🎁": "gift-outline",
+  "✋": "hand-left-outline",
+  "⚡": "flash-outline",
+  "🔒": "lock-closed-outline",
+  // Program groups and headings (app review, 2026-12-21).
+  "🏟️": "football-outline",
+  "🌳": "leaf-outline",
+  "🌱": "leaf-outline",
+  "🦾": "barbell-outline",
+  "🦵": "walk-outline",
+  "🤜": "hand-right-outline",
+  "🧗": "trending-up-outline",
+  "⬇️": "arrow-down-outline",
+  "⭐": "star-outline",
+  "💥": "sparkles-outline",
+  "🥊": "fitness-outline",
+  "🫁": "pulse-outline",
+  "💨": "speedometer-outline",
 };
 
 export function hasLineIcon(icon: string): boolean {

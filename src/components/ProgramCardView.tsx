@@ -1,3 +1,4 @@
+import LineIcon from "@/components/LineIcon";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import Pressable from "@/components/Pressable";
@@ -47,7 +48,9 @@ export default function ProgramCardView<P extends Program>({
       <View style={[styles.card, isOn && { borderColor: themeBorder(BRAND_GOLD) }, state === "used" && styles.used]}>
         <Pressable onPress={() => onSelect(only)} disabled={disabled || state === "used"}>
           <View style={styles.top}>
-            <Text style={styles.icon}>{card.icon}</Text>
+            <View style={styles.iconTile}>
+              <LineIcon icon={card.icon} size={17} color={BRAND_GOLD} />
+            </View>
             <Text style={styles.title}>{card.title}</Text>
             {state === "used" && <Text style={styles.usedTag}>Used</Text>}
             {state === "current" && <Text style={styles.currentTag}>✓ On this day</Text>}
@@ -85,7 +88,9 @@ export default function ProgramCardView<P extends Program>({
   return (
     <View style={[styles.card, selected && { borderColor: themeBorder(BRAND_GOLD) }]}>
       <View style={styles.top}>
-        <Text style={styles.icon}>{card.icon}</Text>
+        <View style={styles.iconTile}>
+              <LineIcon icon={card.icon} size={17} color={BRAND_GOLD} />
+            </View>
         <Text style={styles.title}>{card.title}</Text>
         <Text style={styles.count}>{count}</Text>
       </View>
@@ -116,7 +121,7 @@ const styles = themedStyles({
   card: { backgroundColor: "#0B1220", borderRadius: 10, padding: 12, marginBottom: 6, borderWidth: 1, borderColor: "#1E293B" },
   used: { opacity: 0.6 },
   top: { flexDirection: "row", alignItems: "center", gap: 8 },
-  icon: { fontSize: 18 },
+  iconTile: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "#D4AF371A" },
   title: { color: "#fff", fontWeight: "800", fontSize: 15, flex: 1 },
   count: { color: BRAND_GOLD, fontWeight: "800", fontSize: 13 },
   chevron: { color: "#94A3B8", fontSize: 16 },

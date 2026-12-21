@@ -12,6 +12,7 @@ import { planEndingSoon, planEndingWhen } from "@/lib/planEnding";
 import NotificationsPrompt from "@/components/NotificationsPrompt";
 import WatchLinkPrompt from "@/components/WatchLinkPrompt";
 import WeighInReminder from "@/components/WeighInReminder";
+import StepsCard from "@/components/StepsCard";
 import SleepReminder from "@/components/SleepReminder";
 import ResetReminderBanner from "@/components/reset/ResetReminderBanner";
 import ProgressPhotoReminder from "@/components/ProgressPhotoReminder";
@@ -46,6 +47,7 @@ export default function TodayNotices({ extra }: { extra?: React.ReactNode }) {
     <CycleTodayBanner key="c" />,
     <ResetReminderBanner key="r" />,
     <ProgressPhotoReminder key="p" />,
+    <StepsCard key="st" only="setGoal" />,
     ...(extra ? [<React.Fragment key="x">{extra}</React.Fragment>] : []),
   ];
   const count = Object.values(heights).filter((h) => h > 0).length;

@@ -33,7 +33,10 @@ type Goal = { goal: number; reminders: boolean };
 // goal, type today's steps in, or turn the 4pm and 7pm reminders off. Each
 // time the tab opens, a linked watch's steps are read first. From 19:00 the
 // card turns gold and says where they are for the day.
-export default function StepsCard() {
+// "setGoal": only the Set a daily step goal card, which sits with the other
+// reminders under "things for today" (app review, 2026-12-21). "progress":
+// only today's steps once a goal is set.
+export default function StepsCard({ only }: { only?: "setGoal" | "progress" } = {}) {
   const { client } = useAuth();
   const clientId = client?.id;
   const [goal, setGoal] = useState<Goal | null>(null);
@@ -78,6 +81,8 @@ export default function StepsCard() {
   const row = days.find((d) => d.step_date === today) ?? null;
   const steps = row?.steps ?? 0;
 
+  if (!goal && only === "progress") return null;
+  if (goal && only === "setGoal") return null;
   if (!goal) {
     return (
       <>

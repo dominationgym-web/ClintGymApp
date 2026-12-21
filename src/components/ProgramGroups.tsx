@@ -1,3 +1,4 @@
+import LineIcon from "@/components/LineIcon";
 import React from "react";
 import { Text, View } from "react-native";
 import Pressable from "@/components/Pressable";
@@ -41,7 +42,9 @@ export default function ProgramGroups<F extends GroupedFamily>({
         return (
           <View key={g.key} style={[styles.group, isOpen && styles.groupOpen]}>
             <Pressable style={styles.header} onPress={() => onToggle(isOpen ? null : g.key)}>
-              <Text style={styles.icon}>{icon}</Text>
+              <View style={styles.iconTile}>
+                <LineIcon icon={icon} size={22} color={BRAND_GOLD} />
+              </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.title}>{title}</Text>
                 <Text style={styles.summary}>{g.summary}</Text>
@@ -68,7 +71,7 @@ const styles = themedStyles({
   group: { backgroundColor: "#111C33", borderRadius: 14, marginTop: 10, borderWidth: 1, borderColor: "#1E293B" },
   groupOpen: { borderColor: BRAND_GOLD },
   header: { flexDirection: "row", alignItems: "center", padding: 14, gap: 12 },
-  icon: { fontSize: 26 },
+  iconTile: { width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: "#D4AF371A" },
   title: { color: "#fff", fontWeight: "800", fontSize: 18 },
   summary: { color: "#94A3B8", fontSize: 12, marginTop: 2 },
   count: { color: BRAND_GOLD, fontWeight: "800", fontSize: 14 },
