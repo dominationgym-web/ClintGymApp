@@ -69,7 +69,7 @@ export default function LiftsScreen() {
     return (
       <DashPage title="Weights lifted" subtitle="Your best set of every exercise" right={tabs}>
         <Card>
-          <CardTitle right={<Pill text={`${all.length} exercises`} tone="grey" />}>Your records</CardTitle>
+          <CardTitle right={<Pill text={`${all.length} exercise${all.length === 1 ? "" : "s"}`} tone="grey" />}>Your records</CardTitle>
           <Table
             head={["Exercise", "Best set", "Estimated 1-rep max", "When"]}
             widths={[2.4, 1.2, 1.4, 1.2]}

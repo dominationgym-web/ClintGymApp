@@ -969,7 +969,7 @@ function CalendarTab({
         ),
       )}
       {list.length === 0 ? (
-        <Text style={styles.helper}>{open.length ? `Nothing booked. The whole day is open (${open[0]} to ${settings?.day_end?.slice(0, 5) ?? "20:00"}).` : "Nothing booked."}</Text>
+        <Text style={styles.helper}>{open.length ? `Nothing booked. Open from ${open[0]} to ${settings?.day_end?.slice(0, 5) ?? "20:00"}.` : "Nothing booked."}</Text>
       ) : null}
       {list.length && open.length ? <Text style={styles.meta}>Tap an available slot to book it.</Text> : null}
       </View>
