@@ -61,7 +61,8 @@ export default function FoundationOfferCard({
   const planned = async () => {
     setPlanning(null);
     setOpen(false);
-    await supabase.from("clients").update({ foundation_status: "approved" }).eq("id", client.id);
+    const { error } = await supabase.from("clients").update({ foundation_status: "approved" }).eq("id", client.id);
+    if (error) return Alert.alert("Couldn't save that", "The program is on their calendar, but the offer wasn't marked as done. Check your internet and tap Offer again.");
     onChanged({ foundation_status: "approved" });
     Alert.alert(
       "Program started",
@@ -71,8 +72,9 @@ export default function FoundationOfferCard({
 
   const notNow = async () => {
     setOpen(false);
+    const { error } = await supabase.from("clients").update({ foundation_status: "declined" }).eq("id", client.id);
+    if (error) return Alert.alert("Couldn't save that", "Check your internet and try again.");
     onChanged({ foundation_status: "declined" });
-    await supabase.from("clients").update({ foundation_status: "declined" }).eq("id", client.id);
   };
 
   return (

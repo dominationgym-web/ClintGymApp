@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Modal, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Text, View } from "react-native";
 import Pressable from "@/components/Pressable";
 import { ScrollView } from "@/components/ScrollView";
 import { supabase } from "@/lib/supabase";
@@ -49,7 +49,9 @@ export default function PaymentProofModal({
 
   const review = async (status: PaymentProof["status"]) => {
     if (!proof) return;
-    await supabase.from("payment_proofs").update({ status, reviewed_at: new Date().toISOString() }).eq("id", proof.id);
+    const { error } = await supabase.from("payment_proofs").update({ status, reviewed_at: new Date().toISOString() }).eq("id", proof.id);
+    // A failed save (no signal) used to look like it worked.
+    if (error) return Alert.alert("Couldn't save that", "Check your internet and try again.");
     onReviewed?.();
   };
 
