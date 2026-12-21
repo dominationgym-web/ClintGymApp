@@ -319,7 +319,7 @@ export default function CheckInScreen() {
           >
             <Text style={styles.buttonText}>Change my answers</Text>
           </Pressable>
-          <StepsCard />
+          <StepsCard only="progress" />
         </SettleIn>
       </ScrollView>
     );
@@ -486,7 +486,7 @@ export default function CheckInScreen() {
               <Text style={styles.secondaryButtonText}>Cancel</Text>
             </Pressable>
           )}
-          {step === 0 && !saved && <StepsCard />}
+          {step === 0 && !saved && <StepsCard only="progress" />}
         </SettleIn>
       </ScrollView>
     </View>

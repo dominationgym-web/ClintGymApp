@@ -85,7 +85,7 @@ const ONE_ON_ONE: MainItem[] = [
 ];
 
 const MAIN: MainItem[] = [
-  { tab: "Dashboard", label: "Dashboard", icon: "speedometer" },
+  { tab: "Dashboard", label: "Today", icon: "today" },
   { tab: "Clients", label: "Clients", icon: "people", also: ["ClientDetail", "LiveWorkout", "GroupLive"] },
   { tab: "Programs", label: "Programs", icon: "barbell", also: ["ProgramBuilder"] },
   { tab: "Trainers", label: "Trainers", icon: "ribbon", ownerOnly: true },

@@ -125,7 +125,7 @@ function TrainerTabs() {
         </>
       ) : (
         <>
-          <Tab.Screen name="Dashboard" component={TrainerDashboardScreen} options={{ tabBarIcon: tabIcon("speedometer") }} />
+          <Tab.Screen name="Dashboard" component={TrainerDashboardScreen} options={{ title: "Today", tabBarIcon: tabIcon("today") }} />
           <Tab.Screen name="Clients" component={ClientsScreen} options={{ tabBarIcon: tabIcon("people") }} />
           <Tab.Screen name="Programs" component={ProgramsScreen} options={{ tabBarIcon: tabIcon("barbell") }} />
           {trainer?.is_owner ? (

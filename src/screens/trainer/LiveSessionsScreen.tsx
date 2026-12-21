@@ -978,13 +978,24 @@ function CalendarTab({
           ＋ Book {makeup ? "the catch-up" : "a session"} on {dayLabel(day)}
         </Text>
       </Pressable>
-      {makeup ? null : (
-        <Pressable style={styles.outline} onPress={() => setImporting(true)}>
-          <Text style={styles.outlineText}>Bring in sessions from your calendar</Text>
-        </Pressable>
-      )}
       {/* Away or can't train: block it out, clients are told and not charged (GRIZZ, 2026-11-01). */}
-      {makeup ? null : <TimeOffSection day={day} sessions={sessions} currency={settings?.currency ?? "ZAR"} name={who} onChanged={() => { reloadHolidays(); onChanged(); }} />}
+      {makeup ? null : (
+        <TimeOffSection
+          day={day}
+          sessions={sessions}
+          currency={settings?.currency ?? "ZAR"}
+          name={who}
+          onChanged={() => {
+            reloadHolidays();
+            onChanged();
+          }}
+          leading={
+            <Pressable style={styles.smallOutline} onPress={() => setImporting(true)} accessibilityLabel="Bring in sessions from your calendar">
+              <Text style={styles.smallOutlineText}>Bring in</Text>
+            </Pressable>
+          }
+        />
+      )}
       <CalendarImportModal
         visible={importing}
         clients={clients}
@@ -2063,6 +2074,8 @@ function InvoiceModal({
   );
 }
 
+const SETUP_STEPS = ["Fee", "Length", "Your day", "Contract"] as const;
+
 function SetupTab({ settings, onSaved }: { settings: SessionSettings | null; onSaved: (s: SessionSettings) => void }) {
   const { trainer } = useAuth();
   const [fee, setFee] = useState(settings?.fee != null ? String(settings.fee) : "");
@@ -2081,6 +2094,9 @@ function SetupTab({ settings, onSaved }: { settings: SessionSettings | null; onS
   const contractText = ownWording ? agreement : buildAgreement(choices);
   const [preview, setPreview] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Tap-through steps, one thing at a time (app review, GRIZZ 2026-12-21).
+  const [step, setStep] = useState(0);
+  useStepBack(step > 0, () => setStep((n) => Math.max(0, n - 1)));
   const coach = trainer?.business_name?.trim() || trainer?.name || "Your coach";
 
   const save = async () => {
@@ -2131,6 +2147,15 @@ function SetupTab({ settings, onSaved }: { settings: SessionSettings | null; onS
   return (
     <>
       <Text style={styles.helper}>Your normal deal. Each client starts with it, and you can change it for anyone on the Clients tab.</Text>
+      <View style={styles.stepTabs}>
+        {SETUP_STEPS.map((label, i) => (
+          <Pressable key={label} style={[styles.stepTab, step === i && styles.stepTabOn]} onPress={() => setStep(i)} accessibilityRole="tab" accessibilityState={{ selected: step === i }}>
+            <Text style={[styles.stepTabText, step === i && styles.stepTabTextOn]}>{i + 1}. {label}</Text>
+          </Pressable>
+        ))}
+      </View>
+      {step === 0 && (
+      <>
       <Text style={styles.label}>Normal fee per session</Text>
       <View style={styles.chips}>
         {(["ZAR", "USD"] as BillingCurrency[]).map((c) => (
@@ -2141,6 +2166,10 @@ function SetupTab({ settings, onSaved }: { settings: SessionSettings | null; onS
       </View>
       <TextInput style={styles.input} value={fee} onChangeText={setFee} keyboardType="decimal-pad" placeholder="350" placeholderTextColor="#64748B" />
 
+      </>
+      )}
+      {step === 1 && (
+      <>
       <Text style={styles.label}>How long is a session?</Text>
       <View style={styles.chips}>
         {[...new Set([...SESSION_LENGTHS, minutes])].sort((a, b) => a - b).map((m) => (
@@ -2163,6 +2192,10 @@ function SetupTab({ settings, onSaved }: { settings: SessionSettings | null; onS
         maxLength={3}
       />
 
+      </>
+      )}
+      {step === 2 && (
+      <>
       <Text style={styles.label}>Your day</Text>
       <View style={styles.dayRow}>
         <View style={{ flex: 1 }}>
@@ -2184,6 +2217,10 @@ function SetupTab({ settings, onSaved }: { settings: SessionSettings | null; onS
         ... A session booked at another time starts a new run straight after it.
       </Text>
 
+      </>
+      )}
+      {step === 3 && (
+      <>
       <Text style={styles.label}>Your session contract</Text>
       <Text style={styles.meta}>Each client reads it and signs with a tick, their name and the date.</Text>
       {ownWording ? (
@@ -2248,9 +2285,24 @@ function SetupTab({ settings, onSaved }: { settings: SessionSettings | null; onS
         </Text>
       ) : null}
 
-      <Pressable style={styles.button} onPress={save} disabled={saving}>
-        {saving ? <ActivityIndicator color={themeText("#0F172A")} /> : <Text style={styles.buttonText}>Save</Text>}
-      </Pressable>
+      </>
+      )}
+
+      {step < SETUP_STEPS.length - 1 && (
+        <Pressable style={styles.button} onPress={() => setStep(step + 1)}>
+          <Text style={styles.buttonText}>Next: {SETUP_STEPS[step + 1]} ›</Text>
+        </Pressable>
+      )}
+      {/* First time: Save at the end. Changing a saved deal: Save on any step. */}
+      {(step === SETUP_STEPS.length - 1 || settings) && (
+        <Pressable style={step === SETUP_STEPS.length - 1 ? styles.button : styles.outline} onPress={save} disabled={saving}>
+          {saving ? (
+            <ActivityIndicator color={themeText(step === SETUP_STEPS.length - 1 ? "#0F172A" : BRAND_GOLD)} />
+          ) : (
+            <Text style={step === SETUP_STEPS.length - 1 ? styles.buttonText : styles.outlineText}>Save</Text>
+          )}
+        </Pressable>
+      )}
     </>
   );
 }
@@ -2318,4 +2370,11 @@ const styles = themedStyles({
   sheet: { backgroundColor: "#0F172A", borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, maxHeight: "92%" },
   closeRow: { padding: 12, alignItems: "center", marginTop: 8 },
   closeText: { color: "#94A3B8", fontWeight: "700", fontSize: 15 },
+  smallOutline: { flex: 1, borderWidth: 1, borderColor: BRAND_GOLD, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 4, alignItems: "center" },
+  smallOutlineText: { color: BRAND_GOLD, fontWeight: "700", fontSize: 13 },
+  stepTabs: { flexDirection: "row", gap: 6, marginTop: 8 },
+  stepTab: { flex: 1, borderRadius: 8, paddingVertical: 8, alignItems: "center", backgroundColor: "#1E293B", borderWidth: 1, borderColor: "#334155" },
+  stepTabOn: { backgroundColor: BRAND_GOLD, borderColor: BRAND_GOLD },
+  stepTabText: { color: "#CBD5E1", fontSize: 12, fontWeight: "700" },
+  stepTabTextOn: { color: "#0F172A" },
 });

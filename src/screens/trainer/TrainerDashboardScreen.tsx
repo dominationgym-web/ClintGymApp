@@ -18,6 +18,7 @@ import { scheduleSuggestionBoxReminder } from "@/lib/notifications";
 import { useAuth } from "@/context/AuthContext";
 import { clientGroup } from "@/lib/clientGroups";
 import { checkinClock, checkinDay, isUpcoming } from "@/lib/videoCheckins";
+import { missingCheckinTone } from "@/lib/checkinNudges";
 import type { Checkin, Client, ClientProblem, VideoCheckin } from "@/types/database";
 import type { TrainerTabScreenProps } from "@/navigation/types";
 import { themeBg, themeBorder, themeText, themedStyles } from "@/lib/theme";
@@ -61,6 +62,8 @@ export default function TrainerDashboardScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [replyingTo, setReplyingTo] = useState<ClientStatus | null>(null);
+  // Worked out each time the list draws (it reloads every visit).
+  const missingDot = { grey: styles.dotGrey, orange: styles.dotOrange, red: styles.dotRed }[missingCheckinTone(new Date().getHours())];
   // The owner's suggestion box: a banner while there are unread ones, and a
   // weekly phone reminder in the installed app (Expo Go only gets the banner).
   const [newSuggestions, setNewSuggestions] = useState(0);
@@ -435,6 +438,8 @@ export default function TrainerDashboardScreen({ navigation }: Props) {
         // has room for the clients (review 2026-10-18).
         ListHeaderComponent={
           <>
+            {/* Says so when the list is clear, so an empty top reads as good news (app review, 2026-12-21). */}
+            {needsYou.length === 0 && !loading && <Text style={styles.allClear}>✓ Nothing needs you right now</Text>}
             {needsYou.length > 0 && (
               <View style={styles.needsCard}>
                 <Text style={styles.needsTitle}>Needs you</Text>
@@ -513,7 +518,7 @@ export default function TrainerDashboardScreen({ navigation }: Props) {
                   <Text style={styles.statusText}>Live client</Text>
                 ) : (
                   <View style={styles.statusLine}>
-                    <View style={[styles.statusDot, item.todaysCheckin ? styles.dotGreen : styles.dotRed]} />
+                    <View style={[styles.statusDot, item.todaysCheckin ? styles.dotGreen : missingDot]} />
                     <Text style={styles.statusText}>{item.todaysCheckin ? "Checked in" : "No check-in yet"}</Text>
                   </View>
                 )}
@@ -562,6 +567,7 @@ const styles = themedStyles({
     paddingVertical: 10,
     marginBottom: 12,
   },
+  allClear: { color: "#94A3B8", fontSize: 14, fontWeight: "600", marginBottom: 10 },
   needsTitle: { color: BRAND_GOLD, fontWeight: "800", fontSize: 13, marginBottom: 4 },
   needsRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
   needsRowLine: { borderTopWidth: 1, borderTopColor: "#334155" },
@@ -600,5 +606,7 @@ const styles = themedStyles({
   statusDot: { width: 10, height: 10, borderRadius: 5 },
   dotGreen: { backgroundColor: "#22C55E" },
   dotRed: { backgroundColor: "#EF4444" },
+  dotOrange: { backgroundColor: "#F59E0B" },
+  dotGrey: { backgroundColor: "#64748B" },
   helper: { color: "#64748B", textAlign: "center", marginTop: 40 },
 });

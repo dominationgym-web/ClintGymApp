@@ -23,3 +23,14 @@ export async function markClientContact(clientId: string): Promise<string | null
   const { error } = await supabase.rpc("mark_client_contact", { p_client: clientId });
   return error?.message ?? null;
 }
+
+/**
+ * The dot beside "No check-in yet" on the trainer's Evolution Today tab (app
+ * review, GRIZZ 2026-12-21). Red should mean act now, so it isn't red first
+ * thing: grey in the morning, orange in the afternoon, red from 17:00.
+ */
+export function missingCheckinTone(hour: number): "grey" | "orange" | "red" {
+  if (hour < 12) return "grey";
+  if (hour < 17) return "orange";
+  return "red";
+}

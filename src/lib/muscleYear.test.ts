@@ -115,3 +115,14 @@ describe("Muscle Year programs (0150)", () => {
     expect(sql.toLowerCase()).not.toContain("oat");
   });
 });
+
+import { wantsMuscleGuide } from "@/lib/muscleYear";
+describe("wantsMuscleGuide", () => {
+  it("shows for muscle clients only", () => {
+    expect(wantsMuscleGuide({ goals: "Fat loss and get stronger" })).toBe(false);
+    expect(wantsMuscleGuide({ goals: "Build muscle" })).toBe(true);
+    expect(wantsMuscleGuide({ mealGoal: "gain" })).toBe(true);
+    expect(wantsMuscleGuide({ programName: "Muscle Year – 4 days a week" })).toBe(true);
+    expect(wantsMuscleGuide({ goals: null, mealGoal: "lose", programName: "Strength 12 weeks" })).toBe(false);
+  });
+});
