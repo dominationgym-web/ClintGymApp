@@ -1,4 +1,4 @@
-import type { LiveSession } from "@/types/database";
+import type { LiveSession, TrainerTimeOff } from "@/types/database";
 
 // Blocked-out time (0177): the stretches of time a block covers, in the
 // phone's time. The whole day runs midnight to midnight; "only some hours"
@@ -26,4 +26,10 @@ export function sessionsInBlock<T extends Pick<LiveSession, "status" | "starts_a
     const t = new Date(s.starts_at).getTime();
     return ranges.some((r) => t >= r.from.getTime() && t < r.to.getTime());
   });
+}
+
+/** Does that moment fall in blocked-out time or a holiday? */
+export function isTimeOff(blocks: Pick<TrainerTimeOff, "starts_at" | "ends_at">[], at: string): boolean {
+  const t = new Date(at).getTime();
+  return blocks.some((b) => t >= new Date(b.starts_at).getTime() && t < new Date(b.ends_at).getTime());
 }

@@ -1,4 +1,4 @@
-import { dayKey, sessionKind } from "@/lib/liveSessions";
+import { dayKey, sessionKind, withoutReplaced } from "@/lib/liveSessions";
 import type { LiveSession, SessionKind } from "@/types/database";
 
 // What the trainer made from 1 on 1 sessions, day by day and week by week
@@ -312,4 +312,50 @@ export function losses(sessions: LostFields[], now: Date = new Date()): Losses {
     }
   }
   return t;
+}
+
+/** The coach cancelled it (one session, blocked-out time or a holiday), whatever was chosen for it after. */
+export function coachCancelled(s: Pick<LiveSession, "status" | "cancelled_by">): boolean {
+  return s.status === "cancelled" && s.cancelled_by === "trainer";
+}
+
+export type DayLost = {
+  /** Sessions cancelled; a joint one counts once. */
+  count: number;
+  /** What the cancelled sessions were worth, all together. */
+  total: number;
+  /** Of that, on the catch-up list: still charged, so kept if the catch-up is done. */
+  catchUp: number;
+};
+
+/**
+ * What a day's cancelling costs the coach (GRIZZ, 2026-12-22: "all the
+ * sessions he cancelled, and then total money lost for that day ... as a lump
+ * sum"). Every session counts at its full fee, catch-ups too, because that
+ * day's time earned nothing; the losses card on Today counts only what isn't
+ * charged in the end. Someone booked again at the same time isn't lost.
+ */
+export function dayLost(sessions: (EarningFields & Pick<LiveSession, "client_id" | "guest_name">)[]): DayLost {
+  const t: DayLost = { count: 0, total: 0, catchUp: 0 };
+  const slots = new Set<string>();
+  for (const s of withoutReplaced(sessions)) {
+    if (!coachCancelled(s)) continue;
+    const fee = Number(s.fee) || 0;
+    slots.add(s.starts_at);
+    t.total += fee;
+    if (s.charge === "makeup") t.catchUp += fee;
+  }
+  t.count = slots.size;
+  return t;
+}
+
+/** Days with sessions where the coach cancelled every one of them. */
+export function daysCancelled(sessions: Pick<LiveSession, "status" | "cancelled_by" | "starts_at" | "client_id" | "guest_name">[]): Set<string> {
+  const off = new Map<string, boolean>();
+  for (const s of withoutReplaced(sessions)) {
+    if (s.status === "removed") continue;
+    const day = dayKey(s.starts_at);
+    off.set(day, (off.get(day) ?? true) && coachCancelled(s));
+  }
+  return new Set([...off].filter(([, all]) => all).map(([day]) => day));
 }

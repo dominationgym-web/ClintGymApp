@@ -24,7 +24,10 @@ import { useInvoiceRundown } from "@/lib/invoiceRundownQuery";
 import SessionTimeChips from "@/components/sessions/SessionTimeChips";
 import { ForecastStrip, LossesCard, TodayMoneyCard, WeekMoneyModal } from "@/components/sessions/SessionEarnings";
 import { TimeOffSection } from "@/components/sessions/BlockTimeModal";
-import { useCoachHolidays } from "@/hooks/useCoachHolidays";
+import { useTimeOff } from "@/hooks/useTimeOff";
+import { asHolidays } from "@/lib/holidays";
+import { isTimeOff } from "@/lib/timeOff";
+import { coachCancelled, dayLost, daysCancelled } from "@/lib/sessionEarnings";
 import { diaryKey, diaryNames, regularFromCalendar, splitNames, usualGroups } from "@/lib/calendarRegular";
 import DiaryPeople from "@/components/sessions/DiaryPeople";
 import PairsSection from "@/components/sessions/PairsSection";
@@ -495,6 +498,60 @@ function SessionLine({
   );
 }
 
+// A slot the coach cancelled, one by one, blocked out or on holiday: blue with
+// what it was worth (GRIZZ, 2026-12-22: "blacked out in blue, all the sessions
+// he cancelled"). Still to come and not in time off, it's free to book.
+function CoachOffLine({
+  l,
+  name,
+  currency,
+  onPress,
+  free,
+}: {
+  l: { s: LiveSession; with: LiveSession[] };
+  name: string;
+  currency: BillingCurrency;
+  onPress: () => void;
+  free: boolean;
+}) {
+  const people = [l.s, ...l.with];
+  const worth = people.reduce((n, x) => n + (Number(x.fee) || 0), 0);
+  const after = [...new Set(people.map((x) => outLabel(x).replace(/^cancelled(, )?/, "")).filter(Boolean))].join(" / ");
+  return (
+    <Pressable style={[styles.row, styles.coachOffRow]} onPress={onPress}>
+      <View style={styles.coachOffTop}>
+        <Text style={[styles.coachOffText, { flexShrink: 1 }]}>
+          {clockLabel(l.s.starts_at)} · {name}
+          {l.s.repeat_id ? " 🔁" : ""}
+        </Text>
+        {worth ? <Text style={styles.coachOffText}>{sessionMoney(worth, currency)}</Text> : null}
+      </View>
+      <Text style={styles.coachOffMeta}>
+        You cancelled{after ? ` · ${after}` : ""}
+        {free ? " · free to book" : ""}
+      </Text>
+    </Pressable>
+  );
+}
+
+// The day's lump sum: what the sessions the coach cancelled were worth.
+function DayLostCard({ sessions, currency }: { sessions: LiveSession[]; currency: BillingCurrency }) {
+  const t = dayLost(sessions);
+  if (!t.count) return null;
+  return (
+    <View style={[styles.row, styles.coachOffRow, styles.dayLost]}>
+      <View style={styles.coachOffTop}>
+        <Text style={styles.dayLostTitle}>Money lost this day</Text>
+        <Text style={styles.dayLostBig}>{sessionMoney(t.total, currency)}</Text>
+      </View>
+      <Text style={styles.coachOffMeta}>
+        {t.count} session{t.count === 1 ? "" : "s"} you cancelled.
+        {t.catchUp ? ` You keep ${t.catchUp === t.total ? "it" : `${sessionMoney(t.catchUp, currency)} of it`} if you do the catch-up${t.count === 1 ? "" : "s"}.` : ""}
+      </Text>
+    </View>
+  );
+}
+
 // A slot whose people are away (GRIZZ, 2026-11-02): "the name stays there,
 // but the colour will switch to green, meaning it's available to book".
 function AwayLine({
@@ -866,7 +923,10 @@ function CalendarTab({
   // The coach's own holidays show on their month calendar too (GRIZZ 2026-12-02:
   // "I don't see it on the calendar"): blue days with a 🌴, like the clients see.
   const { trainer: me } = useAuth();
-  const { holidays, reload: reloadHolidays } = useCoachHolidays(me?.id);
+  const { timeOff, reload: reloadTimeOff } = useTimeOff(me?.id);
+  const holidays = useMemo(() => asHolidays(timeOff), [timeOff]);
+  const offDays = useMemo(() => daysCancelled(sessions), [sessions]);
+  const currency = settings?.currency ?? "ZAR";
   const [adding, setAdding] = useState(false);
   const [addAt, setAddAt] = useState<string | null>(null);
   // A green slot tapped: book a session or put a catch-up client there (GRIZZ 2026-11-16).
@@ -898,7 +958,7 @@ function CalendarTab({
   const today = dayKey(new Date());
   const nowClock = clockLabel(new Date().toISOString());
   const open =
-    day < today ? [] : openSlots(settings?.day_start ?? "05:00", settings?.day_end ?? "20:00", settings?.minutes ?? 60, taken).filter((t) => day > today || t > nowClock);
+    day < today ? [] : openSlots(settings?.day_start ?? "05:00", settings?.day_end ?? "20:00", settings?.minutes ?? 60, taken).filter((t) => (day > today || t > nowClock) && !isTimeOff(timeOff, atTime(day, t)));
   const shown = jointLines(list).map((l) => ({ ...l, time: clockLabel(l.s.starts_at) }));
   const lines = [
     ...shown,
@@ -946,7 +1006,7 @@ function CalendarTab({
           </Pressable>
         </View>
       ) : null}
-      <SessionMonthCalendar month={month} onMonth={onMonth} sessions={sessions} selected={day} onSelect={setDay} holidays={holidays} />
+      <SessionMonthCalendar month={month} onMonth={onMonth} sessions={sessions} selected={day} onSelect={setDay} holidays={holidays} offDays={offDays} />
       <View {...swipe.panHandlers}>
       <View style={styles.dayNav}>
         <Pressable onPress={() => goDay(-1)} hitSlop={12} accessibilityLabel="Day before">
@@ -957,8 +1017,18 @@ function CalendarTab({
           <Text style={styles.arrow}>›</Text>
         </Pressable>
       </View>
+      <DayLostCard sessions={list} currency={currency} />
       {lines.map((l) =>
-        l.s && allOut({ s: l.s, with: l.with }) ? (
+        l.s && [l.s, ...l.with].every(coachCancelled) ? (
+          <CoachOffLine
+            key={l.s.id}
+            l={{ s: l.s, with: l.with }}
+            name={jointName({ s: l.s, with: l.with }, who)}
+            currency={currency}
+            free={freedSlot(l.s) && !isTimeOff(timeOff, l.s.starts_at)}
+            onPress={() => (freedSlot(l.s!) ? choose(l.time) : onOpen(l.s!))}
+          />
+        ) : l.s && allOut({ s: l.s, with: l.with }) ? (
           <AwayLine key={l.s.id} l={{ s: l.s, with: l.with }} name={jointName({ s: l.s, with: l.with }, who)} nameOf={who} onBook={choose} />
         ) : l.s ? (
           <SessionLine key={l.s.id} s={l.s} name={jointName({ s: l.s, with: l.with }, who)} others={l.with} nameOf={who} onOpen={onOpen} />
@@ -982,11 +1052,12 @@ function CalendarTab({
       {makeup ? null : (
         <TimeOffSection
           day={day}
+          blocks={timeOff}
           sessions={sessions}
-          currency={settings?.currency ?? "ZAR"}
+          currency={currency}
           name={who}
           onChanged={() => {
-            reloadHolidays();
+            reloadTimeOff();
             onChanged();
           }}
           leading={
@@ -2334,6 +2405,13 @@ const styles = themedStyles({
   stopButton: { borderWidth: 1, borderColor: "#EF4444", borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10, alignItems: "center", marginBottom: 12 },
   stopOn: { backgroundColor: "rgba(239,68,68,0.15)" },
   stopText: { color: "#EF4444", fontWeight: "700", fontSize: 14 },
+  coachOffRow: { backgroundColor: "#0C2A3D", borderWidth: 2, borderColor: "#3B82F6", borderLeftWidth: 6, borderLeftColor: "#3B82F6", paddingVertical: 8 },
+  coachOffTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 },
+  coachOffText: { color: "#93C5FD", fontSize: 14, fontWeight: "800" },
+  coachOffMeta: { color: "#CBD5E1", fontSize: 13, marginTop: 3 },
+  dayLost: { paddingVertical: 12 },
+  dayLostTitle: { color: "#fff", fontSize: 15, fontWeight: "700", flexShrink: 1 },
+  dayLostBig: { color: "#fff", fontSize: 24, fontWeight: "800" },
   openRow: { backgroundColor: "#14532D", borderWidth: 2, borderColor: "#22C55E", borderLeftWidth: 6, borderLeftColor: "#22C55E", paddingVertical: 8 },
   openText: { color: "#4ADE80", fontSize: 14, fontWeight: "800" },
   rowBody: { color: "#CBD5E1", fontSize: 14, marginTop: 4 },

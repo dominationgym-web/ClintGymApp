@@ -18,6 +18,7 @@ export default function SessionMonthCalendar({
   selected,
   onSelect,
   holidays = [],
+  offDays,
 }: {
   month: string;
   onMonth: (month: string) => void;
@@ -26,6 +27,8 @@ export default function SessionMonthCalendar({
   onSelect: (day: string) => void;
   /** The coach's holidays (0205): those days are blue with a 🌴. */
   holidays?: Pick<Holiday, "holiday_from" | "holiday_until">[];
+  /** Days the coach cancelled every session: blue like a holiday. */
+  offDays?: Set<string>;
 }) {
   const now = new Date();
   const today = dayKey(now);
@@ -62,7 +65,7 @@ export default function SessionMonthCalendar({
             return (
               <Pressable
                 key={di}
-                style={[styles.cell, styles.day, holidayOn(holidays, day) && styles.holiday, day === today && styles.today, day === selected && styles.selected]}
+                style={[styles.cell, styles.day, (holidayOn(holidays, day) || offDays?.has(day)) && styles.holiday, day === today && styles.today, day === selected && styles.selected]}
                 onPress={() => onSelect(day)}
               >
                 <Text style={[styles.num, day === selected && styles.numSelected]}>{Number(day.slice(8))}</Text>

@@ -1,5 +1,6 @@
+import type { LiveSession } from "@/types/database";
 import { describe, expect, it } from "vitest";
-import { losses, monthForecast, percentOf, predicted, shiftWeek, takings, takingsByPerson, weekDays, weekForecast, weekLabel, weekStart, weekTakings } from "./sessionEarnings";
+import { losses, monthForecast, percentOf, predicted, shiftWeek, takings, takingsByPerson, weekDays, weekForecast, weekLabel, weekStart, weekTakings, dayLost, daysCancelled } from "./sessionEarnings";
 
 const now = new Date(2026, 10, 4, 12, 0); // Wed 4 Nov 2026, 12:00
 const at = (d: number, h: number) => new Date(2026, 10, d, h, 0).toISOString();
@@ -130,5 +131,36 @@ describe("losses", () => {
     expect(t.canComeBack).toBe(0);
     expect(t.bookedBack).toBe(0);
     expect(t.owedCount).toBe(2);
+  });
+});
+
+describe("a day the coach cancelled", () => {
+  const l = (o: Partial<LiveSession>) => ({ ...s({}), client_id: null as string | null, guest_name: null as string | null, ...o });
+  const off = { status: "cancelled", cancelled_by: "trainer" } as const;
+  const day = (d: number, h: number) => new Date(2026, 10, d, h).toISOString();
+  it("adds up every session he cancelled, catch-ups too, and nobody else's", () => {
+    const t = dayLost([
+      l({ ...off, client_id: "a", charge: "makeup", fee: 400, starts_at: day(4, 6) }),
+      l({ ...off, client_id: "b", charge: "credit", fee: 600, starts_at: day(4, 7) }),
+      // a joint session: both fees, one session
+      l({ ...off, guest_name: "Zoe", charge: "makeup", fee: 190, starts_at: day(4, 8) }),
+      l({ ...off, guest_name: "Mia", charge: "makeup", fee: 190, starts_at: day(4, 8) }),
+      l({ status: "cancelled", cancelled_by: "client", client_id: "c", charge: "credit", fee: 500, starts_at: day(4, 9) }),
+      l({ status: "done", client_id: "d", fee: 500, starts_at: day(4, 10) }),
+      // cancelled, then booked again at the same time: not lost
+      l({ ...off, client_id: "e", charge: "makeup", fee: 500, starts_at: day(4, 11) }),
+      l({ status: "booked", client_id: "e", fee: 500, starts_at: day(4, 11) }),
+    ]);
+    expect(t).toEqual({ count: 3, total: 1380, catchUp: 780 });
+  });
+  it("marks a day only when all of it was cancelled by the coach", () => {
+    const days = daysCancelled([
+      l({ ...off, client_id: "a", starts_at: day(4, 6) }),
+      l({ status: "removed", client_id: "b", starts_at: day(4, 7) }),
+      l({ ...off, client_id: "a", starts_at: day(5, 6) }),
+      l({ status: "done", client_id: "b", starts_at: day(5, 7) }),
+      l({ status: "removed", client_id: "b", starts_at: day(6, 7) }),
+    ]);
+    expect([...days]).toEqual(["2026-11-04"]);
   });
 });

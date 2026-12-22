@@ -561,7 +561,7 @@ function CoachCancelForm({
       }
       Alert.alert(
         "Session cancelled ✅",
-        "The slot is green, free to book." +
+        "The slot is free to book." +
           (then === "makeup" ? " The session still counts and it's on Today › Catch-ups: the catch-up is free." : ` ${names} ${who.length > 1 ? "aren't" : "isn't"} charged for it.`) +
           (inApp ? " They've been told on their phone." : "")
       );
