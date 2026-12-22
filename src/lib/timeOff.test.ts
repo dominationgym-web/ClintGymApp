@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockRanges, sessionsInBlock } from "./timeOff";
+import { blockRanges, isTimeOff, sessionsInBlock } from "./timeOff";
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m).toISOString();
 
@@ -26,5 +26,12 @@ describe("block out time", () => {
     ];
     expect(sessionsInBlock(list, blockRanges("2026-11-04", 1, "06:00", "09:00", true)!).map((s) => s.id)).toEqual(["a"]);
     expect(sessionsInBlock(list, blockRanges("2026-11-04", 1, null, null, false)!).map((s) => s.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("isTimeOff", () => {
+  it("is on from the start up to, not including, the end", () => {
+    const b = [{ starts_at: at(4, 6), ends_at: at(4, 9) }];
+    expect([at(4, 5, 50), at(4, 6), at(4, 8, 59), at(4, 9)].map((x) => isTimeOff(b, x))).toEqual([false, true, true, false]);
   });
 });

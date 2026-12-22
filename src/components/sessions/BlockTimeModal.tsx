@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Text, View } from "react-native";
 import Pressable from "@/components/Pressable";
 import { ScrollView } from "@/components/ScrollView";
@@ -8,7 +8,6 @@ import TimeInput from "@/components/TimeInput";
 import { supabase } from "@/lib/supabase";
 import { BRAND_GOLD } from "@/lib/brand";
 import { cleanTime, clockLabel, dayKey, dayLabel, sessionMoney } from "@/lib/liveSessions";
-import { useAuth } from "@/context/AuthContext";
 import { blockRanges, sessionsInBlock } from "@/lib/timeOff";
 import type { BillingCurrency, LiveSession, TrainerTimeOff } from "@/types/database";
 import { themeText, themedStyles } from "@/lib/theme";
@@ -172,6 +171,7 @@ function blockWhen(b: Pick<TrainerTimeOff, "starts_at" | "ends_at">): string {
 // Block out button, and the time off coming up with what it cost.
 export function TimeOffSection({
   day,
+  blocks,
   sessions,
   currency,
   name,
@@ -179,6 +179,8 @@ export function TimeOffSection({
   leading,
 }: {
   day: string;
+  /** All the trainer's time off (useTimeOff). */
+  blocks: TrainerTimeOff[];
   sessions: LiveSession[];
   currency: BillingCurrency;
   name: (s: Pick<LiveSession, "client_id" | "guest_name">) => string;
@@ -186,24 +188,8 @@ export function TimeOffSection({
   /** A small button put first in the row of day buttons (Bring in on the calendar). */
   leading?: React.ReactNode;
 }) {
-  const { trainer } = useAuth();
-  const [blocks, setBlocks] = useState<TrainerTimeOff[]>([]);
   const [blocking, setBlocking] = useState(false);
   const [holiday, setHoliday] = useState(false);
-  const load = useCallback(async () => {
-    if (!trainer) return;
-    const { data } = await supabase
-      .from("trainer_time_off")
-      .select("*")
-      .eq("trainer_id", trainer.id)
-      .is("removed_at", null)
-      .gte("ends_at", new Date(Date.now() - 30 * 86400000).toISOString())
-      .order("starts_at");
-    setBlocks(data ?? []);
-  }, [trainer]);
-  useEffect(() => {
-    load();
-  }, [load]);
   const [y, m, d] = day.split("-").map(Number);
   const dayStart = new Date(y, m - 1, d).getTime();
   const dayEnd = new Date(y, m - 1, d + 1).getTime();
@@ -220,7 +206,6 @@ export function TimeOffSection({
           onPress: async () => {
             const { error } = await supabase.rpc("remove_trainer_time_off", { p_id: b.id });
             if (error) return Alert.alert("Couldn't take it off", error.message);
-            load();
             onChanged();
           },
         },
@@ -265,7 +250,6 @@ export function TimeOffSection({
         onClose={() => setHoliday(false)}
         onDone={() => {
           setHoliday(false);
-          load();
           onChanged();
         }}
       />
@@ -278,7 +262,6 @@ export function TimeOffSection({
         onClose={() => setBlocking(false)}
         onDone={() => {
           setBlocking(false);
-          load();
           onChanged();
         }}
       />
@@ -287,7 +270,7 @@ export function TimeOffSection({
 }
 
 const styles = themedStyles({
-  blockNote: { backgroundColor: "#1E293B", borderRadius: 12, padding: 12, marginBottom: 8, borderLeftWidth: 4, borderLeftColor: "#3B82F6" },
+  blockNote: { backgroundColor: "#1E293B", borderRadius: 12, padding: 12, marginTop: 10, marginBottom: 8, borderLeftWidth: 4, borderLeftColor: "#3B82F6" },
   blockRow: { backgroundColor: "#1E293B", borderRadius: 12, padding: 12, marginBottom: 8 },
   backdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "flex-end" },
   sheet: { backgroundColor: "#0F172A", borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20, maxHeight: "92%" },
