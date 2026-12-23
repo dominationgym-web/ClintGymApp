@@ -802,6 +802,7 @@ export default function MealPlanMaker({
         : {},
       taste: plan?.taste ?? {},
       variety,
+      meals_weight_kg: body.weight_kg,
       updated_at: new Date().toISOString(),
     });
     setDayKind(training ? "training" : "rest");

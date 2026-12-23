@@ -47,7 +47,16 @@ const RANGES: { label: string; months: number | null }[] = [
   { label: "All", months: null },
 ];
 
-export default function ProgressCard({ clientId, role }: { clientId: string; role: "client" | "trainer" }) {
+export default function ProgressCard({
+  clientId,
+  role,
+  onBodySaved,
+}: {
+  clientId: string;
+  role: "client" | "trainer";
+  /** A weigh-in was saved: the client's details have the new weight now (0253). */
+  onBodySaved?: () => void;
+}) {
   const today = todayIso();
   const [page, setPage] = useState<Page>("strength");
   const [range, setRange] = useState<number | null>(null);
@@ -284,6 +293,7 @@ export default function ProgressCard({ clientId, role }: { clientId: string; rol
           onSaved={() => {
             setAdding(null);
             load();
+            onBodySaved?.();
           }}
         />
       )}

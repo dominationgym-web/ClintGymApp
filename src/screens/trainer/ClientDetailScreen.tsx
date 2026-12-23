@@ -182,6 +182,14 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
   );
   const toggleOverview = (key: string) => setOverviewOpen((k) => (k === key ? null : key));
   const [client, setClient] = useState<Client | null>(null);
+  // Their details changed on this page (a weigh-in, the meal plan's height and weight).
+  const refreshClient = () =>
+    supabase
+      .from("clients")
+      .select("*")
+      .eq("id", route.params.clientId)
+      .maybeSingle()
+      .then(({ data }) => data && setClient(data as Client));
   const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [habitLogsByHabit, setHabitLogsByHabit] = useState<Record<string, Record<string, number>>>({});
@@ -200,6 +208,8 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
   // Unsaved diet plan changes: ask before leaving the Diet tab or the client.
   // A ref, so "Leave" takes effect at once rather than on the next render.
   const dietDirty = useRef(false);
+  // Bumped when the diet planner's week was updated for a new weight, so it loads again.
+  const [dietKey, setDietKey] = useState(0);
   const setDietDirty = (dirty: boolean) => {
     dietDirty.current = dirty;
   };
@@ -1172,7 +1182,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             </TrainingSection>
             {foldMark("progress")}
             <TrainingSection title="Progress graphs" open={trainingOpen === "progress"} onToggle={() => toggleTraining("progress")}>
-              <ProgressCard clientId={client.id} role="trainer" />
+              <ProgressCard clientId={client.id} role="trainer" onBodySaved={refreshClient} />
             </TrainingSection>
             {foldMark("log")}
             <TrainingSection title="Training log, last 2 weeks" open={trainingOpen === "log"} onToggle={() => toggleTraining("log")}>
@@ -1216,15 +1226,10 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
               <ClientOwnMealPlan
                 client={client}
                 trainerId={trainer.id}
-                onDetailsSaved={() =>
-                  supabase
-                    .from("clients")
-                    .select("*")
-                    .eq("id", client.id)
-                    .maybeSingle()
-                    .then(({ data }) => data && setClient(data as Client))
-                }
-                ownPlan={<DietPlanner client={client} onDirtyChange={setDietDirty} hideHeading />}
+                onDetailsSaved={refreshClient}
+                ownPlanUnsaved={() => dietDirty.current}
+                onOwnPlanUpdated={() => setDietKey((k) => k + 1)}
+                ownPlan={<DietPlanner key={dietKey} client={client} onDirtyChange={setDietDirty} hideHeading />}
               />
             )}
           </>
