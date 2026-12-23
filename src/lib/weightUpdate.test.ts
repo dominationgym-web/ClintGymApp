@@ -3,7 +3,7 @@ import { dayTotals, emptyWeek, TARGET_MARGIN } from "./dietPlan";
 import { goalKcal, macroTargets, makeDay, swapItem, swapOptions, type MealPlanSettings } from "./mealPlanMaker";
 import { makeWeek } from "./mealWeek";
 import { notificationRoute } from "./notificationRoutes";
-import { planForWeight, scaleWeek, weightUpdate } from "./weightUpdate";
+import { looksWrong, planForWeight, weightUpdate } from "./weightUpdate";
 import type { ClientDietPlan, ClientMealPlan } from "@/types/database";
 
 const client = (kg: number, extra: Record<string, string> = {}) => ({
@@ -23,26 +23,30 @@ const plan: ClientMealPlan = {
   updated_at: "",
   meals_weight_kg: 110,
 };
-const own = (over: Partial<ClientDietPlan> = {}): ClientDietPlan => {
-  const days = emptyWeek();
-  days[0].meals[0].items = [
-    { food: "Chicken breast (cooked)", grams: 200 },
-    { food: "Olive oil", grams: 10 },
-  ];
-  return { client_id: "c", weight_kg: 100, height_cm: 180, age: 35, sex: "male", activity: 1.375, adjust_kcal: -300, days, updated_at: "", meals_weight_kg: 110, ...over };
-};
+const coach = (kg: number, adjust_kcal: number): ClientDietPlan => ({ client_id: "c", weight_kg: kg, height_cm: 180, age: 35, sex: "male", activity: 1.375, adjust_kcal, days: emptyWeek(), updated_at: "" });
 
 describe("weightUpdate", () => {
-  it("shows the new BMR, calories and protein once the client is 2 kg away", () => {
+  it("works out the new targets from the new weight", () => {
     const u = weightUpdate(client(95), plan, null)!;
-    expect(u).toMatchObject({ kind: "app", fromKg: 110, toKg: 95, fromBmr: 2055, toBmr: 1905, fromKcal: targets.kcal });
-    expect(u.toKcal).toBeLessThan(u.fromKcal);
-    expect(u.targets!.kcal).toBe(u.toKcal);
+    expect(u).toMatchObject({ fromKg: 110, toKg: 95 });
+    expect(u.targets.kcal).toBe(goalKcal(Math.round(1905 * 1.375), "lose", null, { sex: "male", bmr: 1905 }));
+    expect(u.targets.kcal).toBeLessThan(targets.kcal);
   });
-  it("says nothing within 2 kg, both ways", () => {
-    expect(weightUpdate(client(108.1), plan, null)).toBeNull();
-    expect(weightUpdate(client(108), plan, null)).not.toBeNull();
-    expect(weightUpdate(client(112), plan, null)!.toKcal).toBeGreaterThan(targets.kcal);
+  it("leaves the meals within 1 kg, both ways", () => {
+    expect(weightUpdate(client(109.1), plan, null)).toBeNull();
+    expect(weightUpdate(client(109), plan, null)).not.toBeNull();
+    expect(weightUpdate(client(112), plan, null)!.targets.kcal).toBeGreaterThan(targets.kcal);
+  });
+  it("never cuts the food of someone already too light", () => {
+    // 1.80 m: a BMI of 18.5 is 59.9 kg.
+    expect(weightUpdate(client(59), { ...plan, meals_weight_kg: 62 }, null)).toBeNull();
+    expect(weightUpdate(client(59), { ...plan, meals_weight_kg: 55 }, null)).not.toBeNull();
+  });
+  it("follows the coach's own target, but not under the safe amount", () => {
+    const p = { ...plan, settings: { ...settings, goal: "coach" as const }, targets: { ...targets, kcal: 2500 } };
+    expect(weightUpdate(client(95), p, coach(95, -300))!.targets.kcal).toBe(Math.round(1905 * 1.375) - 300);
+    expect(weightUpdate(client(95), p, coach(95, -1000))!.targets.kcal).toBe(1905);
+    expect(weightUpdate(client(95), p, null)).toBeNull();
   });
   it("needs to know the weight the meals were made for", () => {
     expect(weightUpdate(client(95), { ...plan, meals_weight_kg: null }, null)).toBeNull();
@@ -50,23 +54,17 @@ describe("weightUpdate", () => {
   });
   it("keeps the trainer's own deficit", () => {
     const u = weightUpdate(client(95), { ...plan, settings: { ...settings, kcalAdjust: -200 } }, null)!;
-    expect(u.toKcal).toBe(Math.round(1905 * 1.375) - 200);
+    expect(u.targets.kcal).toBe(Math.round(1905 * 1.375) - 200);
   });
   it("gives no deficit where a doctor or dietitian comes first", () => {
     const c = client(95, { has_health_condition_or_medication: "Yes", health_condition_detail: "diabetes" });
-    expect(weightUpdate(c, plan, null)!.toKcal).toBe(Math.round(1905 * 1.375));
+    expect(weightUpdate(c, plan, null)!.targets.kcal).toBe(Math.round(1905 * 1.375));
   });
   it("never puts the protein up because they got lighter", () => {
     // 110 kg is over a BMI of 30 and 95 kg is under it.
-    const t = weightUpdate(client(95), plan, null)!.targets!;
+    const t = weightUpdate(client(95), plan, null)!.targets;
     expect(t.protein).toBe(targets.protein);
     expect(Math.abs(t.protein * 4 + t.carbs * 4 + t.fat * 9 - t.kcal)).toBeLessThanOrEqual(10);
-  });
-  it("goes by the trainer's own week while it has food in it", () => {
-    const u = weightUpdate(client(100), plan, own())!;
-    expect(u).toMatchObject({ kind: "own", fromKg: 110, toKg: 100, targets: null });
-    expect(u.fromKcal - u.toKcal).toBeCloseTo(138, -1);
-    expect(weightUpdate(client(100), plan, own({ days: emptyWeek() }))!.kind).toBe("app");
   });
 });
 
@@ -74,14 +72,14 @@ describe("planForWeight", () => {
   it("lands on the new calories every day of the week with the same foods", () => {
     for (const kg of [105, 95, 85]) {
       const u = weightUpdate(client(kg), plan, null)!;
-      const next = planForWeight(plan, u.targets!, u.toKg);
+      const next = planForWeight(plan, u.targets, u.toKg);
       expect(next.meals_weight_kg).toBe(kg);
       const pairs = [[next.training_day, plan.training_day], [next.rest_day, plan.rest_day], ...next.week!.days!.map((d, i) => [d, plan.week!.days![i]])];
       for (const [now, before] of pairs) {
-        expect(Math.abs(dayTotals(now).kcal - u.toKcal)).toBeLessThanOrEqual(TARGET_MARGIN);
+        expect(Math.abs(dayTotals(now).kcal - u.targets.kcal)).toBeLessThanOrEqual(TARGET_MARGIN);
         expect(now.meals.map((m) => m.items.map((i) => i.food))).toEqual(before.meals.map((m) => m.items.map((i) => i.food)));
         // Protein stays at the new target or a little over, never short.
-        expect(dayTotals(now).protein).toBeGreaterThanOrEqual(u.targets!.protein * 0.9);
+        expect(dayTotals(now).protein).toBeGreaterThanOrEqual(u.targets.protein * 0.9);
       }
     }
   });
@@ -93,18 +91,19 @@ describe("planForWeight", () => {
     day.meals[0].items[0] = swapItem(old, to);
     day.meals[1].own = true;
     const u = weightUpdate(client(95), plan, null)!;
-    const next = planForWeight({ ...plan, training_day: day }, u.targets!, 95).training_day;
+    const next = planForWeight({ ...plan, training_day: day }, u.targets, 95).training_day;
     expect(next.meals[0].items[0].food).toBe(to);
     expect(next.meals[1]).toEqual(day.meals[1]);
-    expect(Math.abs(dayTotals(next).kcal - u.toKcal)).toBeLessThanOrEqual(TARGET_MARGIN);
+    expect(Math.abs(dayTotals(next).kcal - u.targets.kcal)).toBeLessThanOrEqual(TARGET_MARGIN);
   });
 });
 
-describe("scaleWeek", () => {
-  it("moves every amount by the same share and leaves empty days alone", () => {
-    const week = scaleWeek(own().days, 0.9);
-    expect(week[0].meals[0].items.map((i) => i.grams)).toEqual([180, 9]);
-    expect(week[1]).toEqual(emptyWeek()[1]);
+describe("looksWrong", () => {
+  it("asks about a slip, not about a normal change", () => {
+    expect(looksWrong(57, 87)).toBe(true);
+    expect(looksWrong(8.7, null)).toBe(true);
+    expect(looksWrong(84, 87)).toBe(false);
+    expect(looksWrong(87, null)).toBe(false);
   });
 });
 

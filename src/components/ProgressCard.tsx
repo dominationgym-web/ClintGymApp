@@ -33,6 +33,9 @@ import {
 import { HABITS, compareMonths, habitSeries, habitValue, monthName, monthlyStats, type HabitKey, type MonthlyRow } from "@/lib/checkinMonthly";
 import { themeText, themedStyles } from "@/lib/theme";
 import SafeBottom from "@/components/SafeBottom";
+import { mealsFollowWeight } from "@/lib/mealsFollowWeight";
+import { looksWrong } from "@/lib/weightUpdate";
+import { toast } from "@/lib/toast";
 
 // The Progress section (0143, GRIZZ 2026-10-22). Three pages you tap between,
 // each one graph: main lifts from the training log, timed cardio tests, and
@@ -289,11 +292,16 @@ export default function ProgressCard({
       {adding === "body" && (
         <BodyStatModal
           clientId={clientId}
+          lastWeight={[...stats].reverse().find((s) => s.weight_kg != null)?.weight_kg ?? null}
           onClose={() => setAdding(null)}
           onSaved={() => {
             setAdding(null);
             load();
             onBodySaved?.();
+            // The meals follow the new weight by themselves (GRIZZ, 2026-12-23).
+            mealsFollowWeight(clientId).then((matched) => {
+              if (matched) toast("Meal plan up to date", "The calories and food amounts match the new weight.");
+            });
           }}
         />
       )}
@@ -459,7 +467,7 @@ function CardioTestModal({ clientId, onClose, onSaved }: { clientId: string; onC
   );
 }
 
-function BodyStatModal({ clientId, onClose, onSaved }: { clientId: string; onClose: () => void; onSaved: () => void }) {
+function BodyStatModal({ clientId, lastWeight, onClose, onSaved }: { clientId: string; lastWeight: number | null; onClose: () => void; onSaved: () => void }) {
   const [day, setDay] = useState(todayIso());
   const [values, setValues] = useState<Partial<Record<BodyMeasureKey, string>>>({});
   const [saving, setSaving] = useState(false);
@@ -472,6 +480,18 @@ function BodyStatModal({ clientId, onClose, onSaved }: { clientId: string; onClo
       if (n !== null) row[m.key] = n;
     }
     if (!Object.keys(row).length) return Alert.alert("Check this", "Add your weight or at least one measurement.");
+    // The calories and meals follow the weight, so a slip like 57 for 87 is asked about first.
+    if (row.weight_kg != null && looksWrong(row.weight_kg, lastWeight == null ? null : Number(lastWeight))) {
+      if (row.weight_kg < 25 || row.weight_kg > 400) return Alert.alert("Check the weight", "Type the weight in kilograms, for example 82.5.");
+      return Alert.alert("Is this weight right?", `You typed ${row.weight_kg} kg. The last one was ${Number(lastWeight)} kg.`, [
+        { text: "Change it", style: "cancel" },
+        { text: "Yes, save it", onPress: () => store(row) },
+      ]);
+    }
+    await store(row);
+  };
+
+  const store = async (row: Record<string, number>) => {
     setSaving(true);
     const { error } = await supabase.from("client_body_stats").insert({ client_id: clientId, measured_on: day, ...row });
     setSaving(false);

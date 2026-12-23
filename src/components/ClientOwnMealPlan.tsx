@@ -3,7 +3,6 @@ import { Text, View } from "react-native";
 import Pressable from "@/components/Pressable";
 import { BRAND_GOLD } from "@/lib/brand";
 import MealPlanMaker from "@/components/MealPlanMaker";
-import WeightUpdateCard from "@/components/WeightUpdateCard";
 import type { Client } from "@/types/database";
 import { themedStyles } from "@/lib/theme";
 import { useStepBack } from "@/hooks/useStepBack";
@@ -21,25 +20,17 @@ export default function ClientOwnMealPlan({
   trainerId,
   onDetailsSaved,
   ownPlan,
-  ownPlanUnsaved,
-  onOwnPlanUpdated,
 }: {
   client: Client;
   trainerId: string;
   onDetailsSaved?: () => void;
   /** The diet planner, kept mounted so unsaved changes survive closing its heading. */
   ownPlan: React.ReactNode;
-  /** Whether the diet planner has unsaved changes. */
-  ownPlanUnsaved?: () => boolean;
-  /** The saved diet planner week changed: load it again. */
-  onOwnPlanUpdated?: () => void;
 }) {
   const [open, setOpen] = useState<"de" | "own" | null>(null);
   // Once opened, the app's plan stays on the page (folded away, never
   // display:none) so closing it doesn't lose the setup half way through.
   const [deMounted, setDeMounted] = useState(false);
-  // Bumped when the plan was updated for a new weight, so it loads again.
-  const [deKey, setDeKey] = useState(0);
   useEffect(() => {
     if (open === "de") setDeMounted(true);
   }, [open]);
@@ -66,12 +57,6 @@ export default function ClientOwnMealPlan({
 
   return (
     <View>
-      <WeightUpdateCard
-        client={client}
-        trainerId={trainerId}
-        hasUnsaved={ownPlanUnsaved}
-        onUpdated={(kind) => (kind === "app" ? setDeKey((k) => k + 1) : onOwnPlanUpdated?.())}
-      />
       <Text style={styles.intro}>How would you like to plan {first}'s diet? Pick one.</Text>
       <View style={styles.card}>
         {heading(
@@ -82,7 +67,7 @@ export default function ClientOwnMealPlan({
         )}
         {deMounted && (
           <View style={open === "de" ? { marginTop: 12 } : styles.clipped}>
-            <MealPlanMaker key={deKey} forTrainer={{ client, trainerId, onDetailsSaved, hidden: open !== "de" }} />
+            <MealPlanMaker forTrainer={{ client, trainerId, onDetailsSaved, hidden: open !== "de" }} />
           </View>
         )}
       </View>

@@ -208,8 +208,6 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
   // Unsaved diet plan changes: ask before leaving the Diet tab or the client.
   // A ref, so "Leave" takes effect at once rather than on the next render.
   const dietDirty = useRef(false);
-  // Bumped when the diet planner's week was updated for a new weight, so it loads again.
-  const [dietKey, setDietKey] = useState(0);
   const setDietDirty = (dirty: boolean) => {
     dietDirty.current = dirty;
   };
@@ -1227,9 +1225,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
                 client={client}
                 trainerId={trainer.id}
                 onDetailsSaved={refreshClient}
-                ownPlanUnsaved={() => dietDirty.current}
-                onOwnPlanUpdated={() => setDietKey((k) => k + 1)}
-                ownPlan={<DietPlanner key={dietKey} client={client} onDirtyChange={setDietDirty} hideHeading />}
+                ownPlan={<DietPlanner client={client} onDirtyChange={setDietDirty} hideHeading />}
               />
             )}
           </>

@@ -1,35 +1,24 @@
-import { bmr, dailyNeed, dailyTarget, findFood, intakeDetails, lowTargetWarning, normaliseWeek, referralReasons, sumTotals, type DietDay, type DietItem, type DietSex } from "@/lib/dietPlan";
-import { adjustedKcal, goalKcal, macroTargets, type MacroTargets, type MealGoal } from "@/lib/mealPlanMaker";
+import { bmr, dailyNeed, dailyTarget, findFood, intakeDetails, referralReasons, sumTotals, type DietDay, type DietItem, type DietSex } from "@/lib/dietPlan";
+import { adjustedKcal, goalKcal, kcalFloor, macroTargets, type MacroTargets, type MealGoal } from "@/lib/mealPlanMaker";
 import { readWeek } from "@/lib/mealWeek";
 import type { Client, ClientDietPlan, ClientMealPlan } from "@/types/database";
 
-// A client's new weight and their meals (GRIZZ, 2026-12-23). A weigh-in puts
-// the new weight on their details by itself (0253), so the BMR and calories
-// follow. The meals stay as they are until the trainer taps Update the plan:
-// the same foods, with amounts for the new calories.
+// A client's new weight and their meals (GRIZZ, 2026-12-23: "done without the
+// need of the trainer"). The database puts a weigh-in on the client's details,
+// so the BMR and calories follow, and moves the trainer's own diet week
+// (0253). The app's plan is moved here, as the foods live in the app: the same
+// foods, with amounts for the new calories. The trainer's goal and their own
+// deficit or surplus stay as they set them.
 
-/** The meals ask to be updated once the weight is this far from the one they were made for. */
-export const WEIGHT_STEP_KG = 2;
+/** The meals follow once the weight is this far from the one they were made for: less is mostly water. */
+export const WEIGHT_STEP_KG = 1;
 
-export type WeightUpdate = {
-  /** Which plan the client sees: the app's, or the trainer's own diet week. */
-  kind: "app" | "own";
-  fromKg: number;
-  toKg: number;
-  fromBmr: number;
-  toBmr: number;
-  fromKcal: number;
-  toKcal: number;
-  /** The app's plan only: the trainer's own week has no protein target. */
-  targets: MacroTargets | null;
-  fromProtein: number | null;
-  /** The new target is too low to use without a dietitian. */
-  warning: string | null;
-};
+/** Under this BMI the meals never go down by themselves: the trainer is told instead (0253). */
+export const LOW_BMI = 18.5;
+
+export type WeightUpdate = { fromKg: number; toKg: number; targets: MacroTargets };
 
 type Body = { weight_kg: number; height_cm: number; age: number; sex: DietSex; activity: number };
-
-const hasFood = (days: DietDay[]) => days.some((d) => d.meals.some((m) => m.items.length > 0));
 
 /** The client's details for the app's plan: their own answers first, then the coach's (as in MealPlanMaker). */
 function appBody(client: Pick<Client, "intake_responses" | "sex">, coach: ClientDietPlan | null): Body | null {
@@ -46,49 +35,24 @@ function appBody(client: Pick<Client, "intake_responses" | "sex">, coach: Client
 const num = (v: unknown): number | null => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
 /**
- * What a new weight changes in the plan the client sees, or null when the
- * weight is within 2 kg of the one the meals were made for (or something is
- * missing to work it out).
+ * The app's plan's targets for the client's new weight, or null when the
+ * weight is within 1 kg of the one the meals were made for, something is
+ * missing to work it out, or they're too light for the meals to go down.
  */
 export function weightUpdate(
   client: Pick<Client, "intake_responses" | "sex">,
   plan: ClientMealPlan | null,
   coach: ClientDietPlan | null,
 ): WeightUpdate | null {
-  if (coach && hasFood(normaliseWeek(coach.days))) {
-    const from = num(coach.meals_weight_kg);
-    const to = num(coach.weight_kg);
-    if (!from || !to || !farEnough(from, to)) return null;
-    const body = { height_cm: num(coach.height_cm), age: coach.age, sex: coach.sex, activity: Number(coach.activity) };
-    const before = { ...body, weight_kg: from };
-    const after = { ...body, weight_kg: to };
-    const fromBmr = bmr(before);
-    const toBmr = bmr(after);
-    const fromKcal = dailyTarget({ ...before, adjust_kcal: coach.adjust_kcal });
-    const toKcal = dailyTarget({ ...after, adjust_kcal: coach.adjust_kcal });
-    if (!fromBmr || !toBmr || !fromKcal || !toKcal || fromKcal <= 0 || toKcal <= 0) return null;
-    return {
-      kind: "own",
-      fromKg: from,
-      toKg: to,
-      fromBmr,
-      toBmr,
-      fromKcal,
-      toKcal,
-      targets: null,
-      fromProtein: null,
-      warning: lowTargetWarning(toKcal, toBmr, dailyNeed(after), coach.sex),
-    };
-  }
-
   if (!plan?.settings?.meals?.length) return null;
   const body = appBody(client, coach);
   const from = num(plan.meals_weight_kg);
   if (!body || !from || !farEnough(from, body.weight_kg)) return null;
-  const toBmr = bmr(body);
+  const base = bmr(body);
   const need = dailyNeed(body);
-  const fromBmr = bmr({ ...body, weight_kg: from });
-  if (!toBmr || !need || !fromBmr) return null;
+  if (!base || !need) return null;
+  const lighter = body.weight_kg < from;
+  if (lighter && body.weight_kg / (body.height_cm / 100) ** 2 < LOW_BMI) return null;
   // The same rules as making the plan: a doctor or dietitian first means no deficit or surplus.
   const referral = referralReasons(client, body.age).length > 0;
   const chosen: MealGoal = plan.settings.goal ?? "maintain";
@@ -97,20 +61,12 @@ export function weightUpdate(
   const coachKcal = coach ? dailyTarget({ ...coach, activity: Number(coach.activity) }) : null;
   // The coach's own target is gone: nothing to work the new calories out from.
   if (goal === "coach" && !coachKcal) return null;
-  const safe = { sex: body.sex, bmr: toBmr };
-  const kcal = goal !== "coach" && adjust !== null ? adjustedKcal(need, adjust, safe) : goalKcal(need, goal, coachKcal, safe);
-  return {
-    kind: "app",
-    fromKg: from,
-    toKg: body.weight_kg,
-    fromBmr,
-    toBmr,
-    fromKcal: plan.targets.kcal,
-    toKcal: kcal,
-    targets: weightTargets(kcal, body, goal, from, plan.targets.protein),
-    fromProtein: plan.targets.protein,
-    warning: lowTargetWarning(kcal, toBmr, need, body.sex),
-  };
+  const safe = { sex: body.sex, bmr: base };
+  let kcal = goal !== "coach" && adjust !== null ? adjustedKcal(need, adjust, safe) : goalKcal(need, goal, coachKcal, safe);
+  // The coach's own target has no floor of its own, and nobody checks this
+  // change: getting lighter never takes it below the safe amount.
+  if (goal === "coach" && lighter) kcal = Math.min(plan.targets.kcal, Math.max(kcal, kcalFloor(body.sex, base)));
+  return { fromKg: from, toKg: body.weight_kg, targets: weightTargets(kcal, body, goal, from, plan.targets.protein) };
 }
 
 /**
@@ -122,6 +78,16 @@ function weightTargets(kcal: number, body: Body, goal: MealGoal, fromKg: number,
   const t = macroTargets(kcal, body.weight_kg, goal, body.height_cm);
   if (body.weight_kg >= fromKg || t.protein <= proteinBefore) return t;
   return { ...t, protein: proteinBefore, carbs: t.carbs + (t.protein - proteinBefore) };
+}
+
+/**
+ * Whether a weight looks like a typing mistake (57 for 87): more than 7 kg
+ * from the last one, or more than 10% of a light person's weight. The meals
+ * follow the weight by themselves, so the client is asked first.
+ */
+export function looksWrong(kg: number, last: number | null | undefined): boolean {
+  if (kg < 25 || kg > 400) return true;
+  return !!last && Math.abs(kg - last) > Math.min(7, last * 0.1);
 }
 
 const farEnough = (from: number, to: number) => Math.abs(Math.round((to - from) * 10) / 10) >= WEIGHT_STEP_KG;
@@ -164,9 +130,4 @@ export function planForWeight(plan: ClientMealPlan, targets: MacroTargets, weigh
     week: week ? { startsOn: week.startsOn, days: week.days.map((d) => fitDay(d, targets)) } : plan.week,
     meals_weight_kg: weightKg,
   };
-}
-
-/** The trainer's own week with every amount moved by the same share. */
-export function scaleWeek(days: DietDay[], share: number): DietDay[] {
-  return days.map((d) => ({ ...d, meals: d.meals.map((m) => ({ ...m, items: m.items.map((i) => moveGrams(i, share)) })) }));
 }

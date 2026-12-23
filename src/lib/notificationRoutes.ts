@@ -116,7 +116,7 @@ function trainerRoute(type: string, data: Record<string, unknown>): TrainerRoute
   if (type === "workout_session" || type === "workout_star") return client("training", "log");
   if (type === "achievement") return client("training", "progress");
   if (type === "habit_win") return client("habits");
-  // 2 kg or more since their meals were made (0253): the Update the plan card.
+  // Lighter than is healthy (0253): their meals stopped following the weight.
   if (type === "weight_change") return client("diet");
   if (type === "training_level") return client("overview");
   if (type === "deload_due" || type === "plan_next_week" || type === "workout_swap") return client("training", "checks");

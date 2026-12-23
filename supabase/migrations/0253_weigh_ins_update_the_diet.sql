@@ -6,11 +6,12 @@
 -- trainer's own diet planner, client_diet_plans.weight_kg. The latest weigh-in
 -- now goes into both.
 --
--- The meals themselves wait for the trainer, who stays in control of meal
--- planning (GRIZZ, 2026-11-02). meals_weight_kg is the weight the meals were
--- worked out for; once the client is 2 kg or more away from it their trainer
--- gets a notification, and a card on the Diet tab updates the plan in one tap
--- (WEIGHT_STEP_KG in src/lib/weightUpdate.ts is the same 2 kg).
+-- The food amounts follow too, without the trainer (GRIZZ, 2026-12-23: "the
+-- client adds their weight and they must be able to do it all by themselves").
+-- meals_weight_kg is the weight the meals were worked out for; at 1 kg or more
+-- away from it the amounts move, with the trainer's foods and deficit kept.
+-- The trainer's own diet week moves here. The app's plan moves in the app
+-- (src/lib/mealsFollowWeight.ts), as its foods live there.
 
 alter table public.client_meal_plans add column if not exists meals_weight_kg numeric;
 alter table public.client_diet_plans add column if not exists meals_weight_kg numeric;
@@ -53,6 +54,63 @@ $$;
 
 revoke execute on function public.use_latest_weight(uuid, numeric) from public, anon, authenticated;
 
+-- The trainer's own diet week for a new weight: every amount moved by the same
+-- share as the calorie target. The target counts as at least the safe floor
+-- (the BMR, or 1200/1500 kcal: kcalFloor in src/lib/mealPlanMaker.ts), so
+-- the food never drops below it because of a new weight.
+create or replace function public.own_diet_week_follows_weight(p_client uuid)
+returns void
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  d public.client_diet_plans;
+  extra numeric;
+  bmr_from numeric;
+  bmr_to numeric;
+  least_kcal numeric;
+  share numeric;
+begin
+  select * into d from public.client_diet_plans where client_id = p_client for update;
+  if not found or d.weight_kg is null or d.meals_weight_kg is null or abs(d.weight_kg - d.meals_weight_kg) < 1
+     or d.height_cm is null or d.age is null or d.sex is null
+     or not jsonb_path_exists(d.days, '$[*].meals[*].items[*]') then
+    return;
+  end if;
+  extra := 6.25 * d.height_cm - 5 * d.age + case d.sex when 'male' then 5 else -161 end;
+  least_kcal := case d.sex when 'male' then 1500 else 1200 end;
+  bmr_from := round(10 * d.meals_weight_kg + extra);
+  bmr_to := round(10 * d.weight_kg + extra);
+  share := greatest(round(bmr_to * d.activity) + d.adjust_kcal, bmr_to, least_kcal)
+         / greatest(round(bmr_from * d.activity) + d.adjust_kcal, bmr_from, least_kcal);
+  update public.client_diet_plans
+  set meals_weight_kg = d.weight_kg,
+      updated_at = now(),
+      days = (
+        select jsonb_agg(
+          case when jsonb_typeof(day -> 'meals') = 'array' then jsonb_set(day, '{meals}', (
+            select coalesce(jsonb_agg(
+              case when jsonb_typeof(meal -> 'items') = 'array' then jsonb_set(meal, '{items}', (
+                select coalesce(jsonb_agg(
+                  case when jsonb_typeof(item -> 'grams') = 'number' then jsonb_set(item, '{grams}', to_jsonb(
+                    -- To 5 g, but small amounts (oils, seeds) to the gram.
+                    greatest(1, case when (item ->> 'grams')::numeric * share < 30
+                      then round((item ->> 'grams')::numeric * share)
+                      else round((item ->> 'grams')::numeric * share / 5) * 5 end)
+                  )) else item end order by item_no), '[]'::jsonb)
+                from jsonb_array_elements(meal -> 'items') with ordinality as i(item, item_no)
+              )) else meal end order by meal_no), '[]'::jsonb)
+            from jsonb_array_elements(day -> 'meals') with ordinality as m(meal, meal_no)
+          )) else day end order by day_no)
+        from jsonb_array_elements(d.days) with ordinality as x(day, day_no)
+      )
+  where client_id = p_client;
+end;
+$$;
+
+revoke execute on function public.own_diet_week_follows_weight(uuid) from public, anon, authenticated;
+
 create or replace function public.weigh_in_updates_diet()
 returns trigger
 language plpgsql
@@ -61,8 +119,8 @@ set search_path to 'public'
 as $$
 declare
   c record;
+  height numeric;
   made_for numeric;
-  change numeric;
   first_name text;
 begin
   if new.weight_kg is null or new.weight_kg < 25 or new.weight_kg > 400 then
@@ -75,7 +133,7 @@ begin
   ) then
     return new;
   end if;
-  select id, name, trainer_id, created_at, archived_at, access_status into c from public.clients where id = new.client_id;
+  select id, name, trainer_id, created_at, archived_at, intake_responses into c from public.clients where id = new.client_id;
   if not found then
     return new;
   end if;
@@ -86,35 +144,32 @@ begin
 
   perform public.use_latest_weight(new.client_id, new.weight_kg);
 
-  -- Tell the trainer when the meals are 2 kg or more behind, unless they
-  -- typed the weight themselves or it came in with an import.
-  if new.import_id is not null or c.trainer_id is null or c.trainer_id = c.id
-     or auth.uid() is not distinct from c.trainer_id
-     or c.archived_at is not null or c.access_status = 'expired' then
+  -- Lighter than is healthy for their height (BMI under 18.5): the food never
+  -- goes down by itself. The trainer is told instead, the only time they are.
+  select d.height_cm, d.meals_weight_kg into height, made_for from public.client_diet_plans d where d.client_id = new.client_id;
+  if height is null and replace(c.intake_responses ->> 'height_cm', ',', '.') ~ '^\d{2,3}(\.\d+)?$' then
+    height := replace(c.intake_responses ->> 'height_cm', ',', '.')::numeric;
+  end if;
+  select coalesce(m.meals_weight_kg, made_for) into made_for from public.client_meal_plans m where m.client_id = new.client_id;
+  if height between 100 and 250 and made_for is not null and new.weight_kg <= made_for - 1
+     and new.weight_kg / power(height / 100, 2) < 18.5 then
+    if c.trainer_id is not null and c.trainer_id <> c.id and c.archived_at is null and new.import_id is null then
+      first_name := split_part(btrim(c.name), ' ', 1);
+      -- Only the newest one stays unread.
+      update public.inbox_items set read_at = now()
+      where user_id = c.trainer_id and read_at is null
+        and data ->> 'type' = 'weight_change' and data ->> 'clientId' = new.client_id::text;
+      perform public.push_to_user(
+        c.trainer_id,
+        '⚖️ ' || first_name || ' is lighter than is healthy',
+        'Now ' || trim_scale(round(new.weight_kg, 1))::text || ' kg. The meals were not made smaller. Tap to check the diet plan.',
+        jsonb_build_object('type', 'weight_change', 'clientId', new.client_id)
+      );
+    end if;
     return new;
   end if;
-  -- The trainer's own diet week counts first, as it's the one the client sees.
-  select d.meals_weight_kg into made_for
-  from public.client_diet_plans d
-  where d.client_id = new.client_id and jsonb_path_exists(d.days, '$[*].meals[*].items[*]');
-  if not found then
-    select m.meals_weight_kg into made_for from public.client_meal_plans m where m.client_id = new.client_id;
-  end if;
-  change := round(new.weight_kg, 1) - made_for;
-  if made_for is null or abs(change) < 2 then
-    return new;
-  end if;
-  first_name := split_part(btrim(c.name), ' ', 1);
-  -- Only the newest one stays unread.
-  update public.inbox_items set read_at = now()
-  where user_id = c.trainer_id and read_at is null
-    and data ->> 'type' = 'weight_change' and data ->> 'clientId' = new.client_id::text;
-  perform public.push_to_user(
-    c.trainer_id,
-    '⚖️ ' || first_name || ' is ' || case when change < 0 then 'down ' else 'up ' end || trim_scale(abs(change))::text || ' kg',
-    'BMR and calories are updated. Tap to update the meal plan to match.',
-    jsonb_build_object('type', 'weight_change', 'clientId', new.client_id)
-  );
+
+  perform public.own_diet_week_follows_weight(new.client_id);
   return new;
 exception when others then
   -- A weigh-in always saves, whatever happens here.
@@ -128,33 +183,6 @@ revoke execute on function public.weigh_in_updates_diet() from public, anon, aut
 create or replace trigger client_body_stats_update_diet
   after insert on public.client_body_stats
   for each row execute function public.weigh_in_updates_diet();
-
--- Once the trainer has updated the plan or left it, the notification is dealt with.
-create or replace function public.clear_weight_change_inbox()
-returns trigger
-language plpgsql
-security definer
-set search_path to 'public'
-as $$
-begin
-  if new.meals_weight_kg is distinct from old.meals_weight_kg then
-    update public.inbox_items i set read_at = now()
-    from public.clients c
-    where c.id = new.client_id and i.user_id = c.trainer_id and i.read_at is null
-      and i.data ->> 'type' = 'weight_change' and i.data ->> 'clientId' = new.client_id::text;
-  end if;
-  return new;
-end;
-$$;
-
-revoke execute on function public.clear_weight_change_inbox() from public, anon, authenticated;
-
-create or replace trigger client_meal_plans_clear_weight_change
-  after update on public.client_meal_plans
-  for each row execute function public.clear_weight_change_inbox();
-create or replace trigger client_diet_plans_clear_weight_change
-  after update on public.client_diet_plans
-  for each row execute function public.clear_weight_change_inbox();
 
 -- Clients who already weighed in since joining: their latest weight counts from today.
 do $$
