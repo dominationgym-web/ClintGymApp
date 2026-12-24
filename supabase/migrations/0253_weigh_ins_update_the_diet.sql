@@ -150,7 +150,8 @@ begin
   if height is null and replace(c.intake_responses ->> 'height_cm', ',', '.') ~ '^\d{2,3}(\.\d+)?$' then
     height := replace(c.intake_responses ->> 'height_cm', ',', '.')::numeric;
   end if;
-  select coalesce(m.meals_weight_kg, made_for) into made_for from public.client_meal_plans m where m.client_id = new.client_id;
+  -- Not every client has the app's plan: without one, the diet week's weight stands.
+  made_for := coalesce((select m.meals_weight_kg from public.client_meal_plans m where m.client_id = new.client_id), made_for);
   if height between 100 and 250 and made_for is not null and new.weight_kg <= made_for - 1
      and new.weight_kg / power(height / 100, 2) < 18.5 then
     if c.trainer_id is not null and c.trainer_id <> c.id and c.archived_at is null and new.import_id is null then
