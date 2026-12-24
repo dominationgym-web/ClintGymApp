@@ -26,7 +26,7 @@ const ICONS: [RegExp, string][] = [
   [/^(workout_session|workout_swap|catch_up|plan_next_week|deload_due|training_level|timer_workout)/, "🏋️"],
   [/^(client_signup|client_activated|trainer_signup|trainer_approved|referral)/, "👋"],
   [/^coach_holiday$/, "🏖️"],
-  [/^(steps|weigh_in)$/, "📈"],
+  [/^(steps|weigh_in|weight_change)$/, "📈"],
   [/^(login_help|trainer_problem)/, "🛟"],
 ];
 

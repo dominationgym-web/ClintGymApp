@@ -266,7 +266,7 @@ export default function ClientProfileScreen() {
       </FoldSection>
 
       <FoldSection icon="📊" title="My progress" hint="Lifts, cardio tests, weight and your check-ins month by month" open={openFold === "progress"} onToggle={() => fold("progress")}>
-        <ProgressCard clientId={client.id} role="client" />
+        <ProgressCard clientId={client.id} role="client" onBodySaved={refreshProfile} />
       </FoldSection>
 
       {/* Every message now lives in the 🔔 inbox (0232), so this opens it. */}

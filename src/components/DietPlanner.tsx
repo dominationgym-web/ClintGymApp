@@ -184,6 +184,8 @@ export default function DietPlanner({
     const { error } = await supabase.from("client_diet_plans").upsert({
       client_id: client.id,
       weight_kg: details.weight_kg,
+      // These meals were checked against this weight's target (0253).
+      meals_weight_kg: details.weight_kg,
       height_cm: details.height_cm,
       age: details.age ? Math.round(details.age) : null,
       sex,

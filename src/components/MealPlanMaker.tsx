@@ -65,6 +65,7 @@ import { themeBorder, themeText, themedStyles } from "@/lib/theme";
 import { useStepBack } from "@/hooks/useStepBack";
 import { intakeTrainingDays } from "@/lib/intakePages";
 import { adaptPlan } from "@/lib/mealAdapt";
+import { mealsFollowWeight } from "@/lib/mealsFollowWeight";
 import {
   defaultTrainDays,
   makeWeek,
@@ -406,7 +407,8 @@ export default function MealPlanMaker({
 
   useEffect(() => {
     if (!client) return;
-    Promise.all([
+    // A new weight they saved: the amounts follow before the plan shows (GRIZZ, 2026-12-23).
+    mealsFollowWeight(client.id).then(() => Promise.all([
       supabase
         .from("client_meal_plans")
         .select("*")
@@ -417,7 +419,7 @@ export default function MealPlanMaker({
         .select("*")
         .eq("client_id", client.id)
         .maybeSingle(),
-    ]).then(([{ data: mine }, { data: coach }]) => {
+    ])).then(([{ data: mine }, { data: coach }]) => {
       const coachDetails = coach
         ? { ...coach, activity: Number(coach.activity) }
         : null;
@@ -802,6 +804,7 @@ export default function MealPlanMaker({
         : {},
       taste: plan?.taste ?? {},
       variety,
+      meals_weight_kg: body.weight_kg,
       updated_at: new Date().toISOString(),
     });
     setDayKind(training ? "training" : "rest");

@@ -25,7 +25,7 @@ export type TrainerRoute =
       stack: "trainer";
       screen: "ClientDetail";
       clientId: string;
-      tab?: "overview" | "checkins" | "habits" | "training";
+      tab?: "overview" | "checkins" | "habits" | "training" | "diet";
       open?: ClientDetailOpen;
     };
 
@@ -90,7 +90,7 @@ const str = (v: unknown) => (typeof v === "string" && v ? v : undefined);
 
 function trainerRoute(type: string, data: Record<string, unknown>): TrainerRoute | null {
   const clientId = str(data.clientId) ?? str(data.client_id);
-  const client = (tab?: "overview" | "checkins" | "habits" | "training", open?: ClientDetailOpen): TrainerRoute | null =>
+  const client = (tab?: "overview" | "checkins" | "habits" | "training" | "diet", open?: ClientDetailOpen): TrainerRoute | null =>
     clientId ? { stack: "trainer", screen: "ClientDetail", clientId, tab, open } : null;
 
   // 1 on 1 sessions (0168). "Did your 17:00 happen?", a client cancelling, or
@@ -116,6 +116,8 @@ function trainerRoute(type: string, data: Record<string, unknown>): TrainerRoute
   if (type === "workout_session" || type === "workout_star") return client("training", "log");
   if (type === "achievement") return client("training", "progress");
   if (type === "habit_win") return client("habits");
+  // Lighter than is healthy (0253): their meals stopped following the weight.
+  if (type === "weight_change") return client("diet");
   if (type === "training_level") return client("overview");
   if (type === "deload_due" || type === "plan_next_week" || type === "workout_swap") return client("training", "checks");
   if (type === "problem_reply") return client("overview");

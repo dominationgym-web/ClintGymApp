@@ -182,6 +182,14 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
   );
   const toggleOverview = (key: string) => setOverviewOpen((k) => (k === key ? null : key));
   const [client, setClient] = useState<Client | null>(null);
+  // Their details changed on this page (a weigh-in, the meal plan's height and weight).
+  const refreshClient = () =>
+    supabase
+      .from("clients")
+      .select("*")
+      .eq("id", route.params.clientId)
+      .maybeSingle()
+      .then(({ data }) => data && setClient(data as Client));
   const [checkins, setCheckins] = useState<Checkin[]>([]);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [habitLogsByHabit, setHabitLogsByHabit] = useState<Record<string, Record<string, number>>>({});
@@ -1172,7 +1180,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             </TrainingSection>
             {foldMark("progress")}
             <TrainingSection title="Progress graphs" open={trainingOpen === "progress"} onToggle={() => toggleTraining("progress")}>
-              <ProgressCard clientId={client.id} role="trainer" />
+              <ProgressCard clientId={client.id} role="trainer" onBodySaved={refreshClient} />
             </TrainingSection>
             {foldMark("log")}
             <TrainingSection title="Training log, last 2 weeks" open={trainingOpen === "log"} onToggle={() => toggleTraining("log")}>
@@ -1216,14 +1224,7 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
               <ClientOwnMealPlan
                 client={client}
                 trainerId={trainer.id}
-                onDetailsSaved={() =>
-                  supabase
-                    .from("clients")
-                    .select("*")
-                    .eq("id", client.id)
-                    .maybeSingle()
-                    .then(({ data }) => data && setClient(data as Client))
-                }
+                onDetailsSaved={refreshClient}
                 ownPlan={<DietPlanner client={client} onDirtyChange={setDietDirty} hideHeading />}
               />
             )}

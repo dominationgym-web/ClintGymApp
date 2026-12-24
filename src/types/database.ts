@@ -857,6 +857,8 @@ export type ClientDietPlan = {
   adjust_kcal: number;
   days: DietDay[];
   updated_at: string;
+  // The weight the meals were worked out for (0253).
+  meals_weight_kg?: number | null;
 };
 
 // A meal the client ticked off as eaten (0165). The meal's numbers are kept,
@@ -902,6 +904,8 @@ export type ClientMealPlan = {
   week?: { startsOn?: string; days?: DietDay[] } | null;
   // What the client likes, learned from their swaps (0186): see src/lib/mealWeek.ts.
   taste?: { liked?: Record<string, number>; disliked?: Record<string, number>; adaptedOn?: string; note?: string } | null;
+  // The weight the meals were worked out for (0253).
+  meals_weight_kg?: number | null;
 };
 
 // A trainer's change to an exercise for one client (0070): one row of one
