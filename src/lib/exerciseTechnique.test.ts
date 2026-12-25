@@ -61,17 +61,17 @@ describe("exercise technique guides", () => {
     expect(pattern("Horizontal Leg Press Calf Press", "Calves")).toBe("Calf press");
     expect(pattern("Seated Leg Curl", "Hamstrings")).toBe("Seated leg curl");
     expect(pattern("Barbell Spinal Jefferson Curl", "Mobility")).toBe("Jefferson curl");
-    expect(pattern("Dumbbell Wrist Curl", "Forearms & Grip")).toBe("Forearm and grip");
-    expect(pattern("Snatch Grip Deadlift", "Full Body")).toBe("Deadlift");
+    expect(pattern("Dumbbell Wrist Curl", "Forearms & Grip")).toBe("Wrist curl");
+    expect(pattern("Snatch Grip Deadlift", "Full Body")).toBe("Wide-grip deadlift");
     expect(pattern("Tricep Kickback", "Triceps")).toBe("Triceps kickback");
     expect(pattern("Cable Kickback", "Glutes")).toBe("Glute kickback");
-    expect(pattern("Dumbbell Seated Overhead Press", "Overhead Press")).toBe("Overhead press");
-    expect(pattern("Incline Dumbbell Press", "Push")).toBe("Chest press");
+    expect(pattern("Dumbbell Seated Overhead Press", "Overhead Press")).toBe("Seated shoulder press");
+    expect(pattern("Incline Dumbbell Press", "Push")).toBe("Incline chest press");
     expect(pattern("Close-Grip Lat Pulldown", "Pull")).toBe("Lat pulldown");
     expect(pattern("Close-Grip Bench Press", "Triceps")).toBe("Close-grip press");
-    expect(pattern("Reverse Pec Deck", "Shoulders")).toBe("Rear shoulder fly");
+    expect(pattern("Reverse Pec Deck", "Shoulders")).toBe("Machine rear shoulder fly");
     expect(pattern("Single-Leg Romanian Deadlift", "Posterior Chain")).toBe("Single-leg Romanian deadlift");
-    expect(pattern("Rowing Machine Steady State", "Cardio")).toBe("Rowing and ski machine");
+    expect(pattern("Rowing Machine Steady State", "Cardio")).toBe("Rowing machine");
     expect(pattern("Seated Cable Row", "Pull")).toBe("Row");
   });
   it("gives the fight conditioning moves their own steps", () => {

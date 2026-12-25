@@ -30,19 +30,6 @@ export const SHOULDER_ARM_GUIDES: NamedGuide[] = [
     ["Shoulders sore? Raise the seat a little, so your hands are just below shoulder height.", "Go light and slow."],
   ),
   guide(
-    ["Dumbbell Lying Reverse Fly"],
-    "Lying rear shoulder fly",
-    "Back of the shoulders and upper back.",
-    [
-      "Lie face down on a bench with a dumbbell in each hand hanging below you.",
-      "Keep your elbows slightly bent.",
-      "Lift your arms out to the sides in a wide arc until they're in line with your body.",
-      "Lower slowly.",
-    ],
-    ["Keep your chest on the bench and your neck relaxed.", "Light weight, no swinging."],
-    ["Kind to the lower back.", "Shoulders sore? Lift only as high as is comfortable."],
-  ),
-  guide(
     ["Dumbbell Seated Rear-Delt Fly"],
     "Seated rear shoulder fly",
     "Back of the shoulders and upper back.",
@@ -136,19 +123,6 @@ export const SHOULDER_ARM_GUIDES: NamedGuide[] = [
     ["Shoulder sore? Bring your arm slightly forward and stop lower.", "Use a lighter weight than you think."],
   ),
   guide(
-    ["Machine Lateral Raise"],
-    "Machine lateral raise",
-    "Side of the shoulders.",
-    [
-      "Set the seat so your shoulders line up with the machine's pivots, arms against the pads.",
-      "Sit tall with your shoulders down.",
-      "Push the pads out and up with your elbows to about shoulder height.",
-      "Lower slowly.",
-    ],
-    ["Push with your elbows. Your hands just rest.", "Pause for a second at the top."],
-    ["Shoulders sore? Stop lower.", "Go lighter if you find you're shrugging."],
-  ),
-  guide(
     ["Band Lateral Raise", "Band Single-Arm Lateral Raise"],
     "Band lateral raise",
     "Side of the shoulders.",
@@ -173,19 +147,6 @@ export const SHOULDER_ARM_GUIDES: NamedGuide[] = [
     ],
     ["Sitting stops you swinging, so go lighter than when you stand.", "Think of pushing your hands out wide, not up."],
     ["Shoulders sore? Only lift to where it's comfortable, arms slightly forward.", "Don't shrug."],
-  ),
-  guide(
-    ["Dumbbell Incline Front Raise"],
-    "Incline front raise",
-    "Front of the shoulders.",
-    [
-      "Lie on an incline bench as the video shows, a dumbbell in each hand, arms hanging down.",
-      "Keep your body on the bench and your arms nearly straight.",
-      "Lift the dumbbells in front of you to about shoulder height.",
-      "Lower slowly to the full stretch.",
-    ],
-    ["The bench stops you swinging. Use lighter weights.", "Slow on the way down."],
-    ["Shoulders sore? Don't lower as far.", "Do one arm at a time if it's easier."],
   ),
 
   // ---------------------------------------------------------------- Overhead presses
@@ -545,5 +506,59 @@ export const SHOULDER_ARM_GUIDES: NamedGuide[] = [
     ],
     ["Hold your elbow still with your other hand if it wanders.", "The deep stretch is what makes this one work."],
     ["Shoulder sore? Do single-arm pushdowns instead.", "Brace your stomach so your back doesn't arch."],
+  ),
+
+  // ---------------------------------------------------------------- Written to match what the video shows
+  guide(
+    ["Machine Lateral Raise"],
+    "Machine lateral raise",
+    "Side of the shoulders.",
+    [
+      "Stand at the machine, or sit if yours has a seat. Hold the handles or put your arms against the pads.",
+      "Stand or sit tall with your shoulders down, elbows slightly bent.",
+      "Lift your arms out to the sides to about shoulder height, leading with your elbows.",
+      "Lower slowly.",
+    ],
+    ["Pause for a second at the top.", "Don't shrug or swing to lift it."],
+    ["Shoulders sore? Stop lower.", "Go lighter if you feel it in your neck."],
+  ),
+  guide(
+    ["Dumbbell Lying Reverse Fly"],
+    "Lying rear shoulder fly",
+    "Back of the shoulders and upper back.",
+    [
+      "Lie chest-down on an incline bench with a dumbbell in each hand, arms hanging down.",
+      "Keep your elbows slightly bent.",
+      "Lift your arms out to the sides in a wide arc until they're level with your shoulders.",
+      "Lower slowly.",
+    ],
+    ["Keep your chest on the bench and your neck relaxed.", "Light weight, no swinging."],
+    ["Kind to the lower back.", "Shoulders sore? Lift only as high as is comfortable."],
+  ),
+  guide(
+    ["Dumbbell Incline Front Raise"],
+    "Incline front raise",
+    "Front of the shoulders.",
+    [
+      "Lie back on an incline bench with a dumbbell in each hand, arms down by your sides.",
+      "Keep your back on the bench and your arms nearly straight.",
+      "Lift the dumbbells in front of you to just above shoulder height.",
+      "Lower slowly to the full stretch.",
+    ],
+    ["The bench stops you swinging. Use lighter weights.", "Slow on the way down."],
+    ["Shoulders sore? Don't lower as far.", "Do one arm at a time if it's easier."],
+  ),
+  guide(
+    ["Single-Arm Tricep Extension"],
+    "Single-arm overhead extension",
+    "Triceps, especially the long head, one arm at a time.",
+    [
+      "Sit tall and hold one dumbbell straight up overhead.",
+      "Bend your elbow and lower the dumbbell slowly behind your head until you feel a stretch.",
+      "Keep your elbow pointing up and still.",
+      "Straighten your arm and squeeze. Finish the set, then switch arms.",
+    ],
+    ["Hold your elbow still with your other hand if it wanders.", "Brace your stomach so your back doesn't arch."],
+    ["Shoulder sore? Do single-arm pushdowns instead.", "Elbow sore? Go lighter and don't lower as far."],
   ),
 ];

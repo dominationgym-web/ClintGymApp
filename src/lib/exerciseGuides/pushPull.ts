@@ -4,7 +4,7 @@ import { drill, guide, type NamedGuide } from "./define";
 export const PUSH_PULL_GUIDES: NamedGuide[] = [
   // ---------------------------------------------------------------- Chest presses
   guide(
-    ["Incline Barbell Press", "Incline Dumbbell Press", "Barbell High Incline Bench Press", "Smith Machine Incline Bench Press", "Kettlebell Incline Bench Press", "Cable Incline Bench Press"],
+    ["Incline Barbell Press", "Incline Dumbbell Press", "Barbell High Incline Bench Press", "Smith Machine Incline Bench Press", "Kettlebell Incline Bench Press"],
     "Incline chest press",
     "Upper chest, front of the shoulders and triceps.",
     [
@@ -17,7 +17,7 @@ export const PUSH_PULL_GUIDES: NamedGuide[] = [
     ["Shoulders sore? Use a lower incline, dumbbells or a machine, and tuck your elbows in more.", "The steeper the bench, the more your shoulders do."],
   ),
   guide(
-    ["Decline Barbell Bench Press", "Dumbbell Decline Bench Press", "Cable Decline Bench Press"],
+    ["Decline Barbell Bench Press", "Dumbbell Decline Bench Press"],
     "Decline chest press",
     "Lower chest and triceps.",
     [
@@ -162,7 +162,7 @@ export const PUSH_PULL_GUIDES: NamedGuide[] = [
     ["Too hard? Stand closer to the wall.", "Too easy? Step further back, or put your hands on a counter."],
   ),
   drill(
-    ["Incline Push-Up", "Bodyweight Elevated Push-Up"],
+    ["Incline Push-Up"],
     "Hands-up push-up",
     "Chest, shoulders, triceps and core.",
     [
@@ -268,7 +268,7 @@ export const PUSH_PULL_GUIDES: NamedGuide[] = [
 
   // ---------------------------------------------------------------- Flyes
   guide(
-    ["Dumbbell Chest Fly", "Dumbbell Incline Chest Fly", "Dumbbell Decline Chest Fly", "Cable Bench Chest Fly", "Incline Bench Cable Fly"],
+    ["Dumbbell Chest Fly", "Dumbbell Incline Chest Fly", "Dumbbell Decline Chest Fly", "Incline Bench Cable Fly"],
     "Chest fly on a bench",
     "Chest, especially when it's stretched.",
     [
@@ -493,7 +493,7 @@ export const PUSH_PULL_GUIDES: NamedGuide[] = [
     ["Lower back sore? Do a dumbbell row with a hand on a bench.", "Grip giving in? Use a strap."],
   ),
   guide(
-    ["Hammer Strength Iso-Lateral Row", "Machine Neutral Row", "Machine Underhand Row"],
+    ["Hammer Strength Iso-Lateral Row"],
     "Machine row",
     "Middle back, lats and biceps.",
     [
@@ -569,19 +569,6 @@ export const PUSH_PULL_GUIDES: NamedGuide[] = [
     ],
     ["Don't lean back to pull. Only your arms move.", "Pause and squeeze at the end."],
     ["Lower back sore? Sit down for a seated cable row.", "Take a split stance if you're being pulled forward."],
-  ),
-  guide(
-    ["Band Row"],
-    "Band row",
-    "Middle back, lats and biceps.",
-    [
-      "Fix the band in front of you, as the video shows, and hold the ends with your arms straight.",
-      "Sit or stand tall with your stomach braced.",
-      "Row your elbows back past your body and squeeze your shoulder blades together.",
-      "Return slowly.",
-    ],
-    ["Start with some tension already on the band.", "Hold the squeeze for a second."],
-    ["Too easy? Use a thicker band or move further back.", "Check the band for cracks before you start."],
   ),
 
   // ---------------------------------------------------------------- Pull-ups and pulldowns
@@ -715,17 +702,136 @@ export const PUSH_PULL_GUIDES: NamedGuide[] = [
     ["Push with your elbows, not your hands.", "Keep your back on the pad."],
     ["Shoulders sore? Start the movement lower.", "Go slowly in the stretch."],
   ),
+
+  // ---------------------------------------------------------------- Written to match what the video shows
+  guide(
+    ["Kettlebell Row"],
+    "Two-kettlebell row",
+    "Middle back, lats and biceps.",
+    [
+      "Stand with a kettlebell in each hand, knees soft, and lean forward from your hips with a flat back.",
+      "Let your arms hang straight down.",
+      "Row both elbows back past your body and squeeze your shoulder blades together.",
+      "Lower slowly.",
+    ],
+    ["Pull with your elbows, not your hands.", "Keep your body still. Don't bob up and down."],
+    ["Lower back sore? Do a chest-supported row instead.", "Too hard to balance? Do one arm at a time with a hand on a bench."],
+  ),
+  guide(
+    ["Kettlebell Row (Single Arm)"],
+    "One-kettlebell row",
+    "Middle back, lats and biceps.",
+    [
+      "Stand with your feet a little wider than your hips and one kettlebell between them.",
+      "Lean forward from your hips with a flat back and take the handle.",
+      "Row it up to your stomach, elbows going back past your body, and squeeze.",
+      "Lower slowly.",
+    ],
+    ["The video shows both hands on one kettlebell. If your plan says each arm, use one hand and then switch.", "Keep your body still. Don't bob up and down."],
+    ["Lower back sore? Rest your free hand on a bench, or do a chest-supported row.", "Go lighter if your back starts to round."],
+  ),
+  guide(
+    ["Kettlebell Single-Arm Row"],
+    "Single-arm kettlebell row",
+    "Lats, middle back and biceps.",
+    [
+      "Take a long step with one foot in front and lean forward from your hips with a flat back.",
+      "Hold the kettlebell in the hand on your back-leg side, arm straight. Rest your other forearm on your front thigh if you like.",
+      "Row your elbow back towards your hip and squeeze.",
+      "Lower slowly. Finish the set, then switch sides.",
+    ],
+    ["Don't twist your body to lift it.", "Pull with your elbow, not your hand."],
+    ["Lower back sore? Rest your free hand on a bench.", "Do your weaker side first."],
+  ),
+  guide(
+    ["Cable Supinating Row"],
+    "Twisting cable row",
+    "Lats, middle back and biceps.",
+    [
+      "Stand facing the cable with your knees soft and arms straight, palms facing down.",
+      "Brace your stomach and stand tall.",
+      "Row your elbows back close to your sides, turning your palms up as you pull.",
+      "Squeeze, then return slowly, turning your palms back down.",
+    ],
+    ["Turn your hands smoothly through the whole pull.", "Don't lean back to pull."],
+    ["Wrists or elbows sore? Keep your palms facing each other.", "Lower back sore? Sit down for a seated cable row."],
+  ),
+  guide(
+    ["Machine Neutral Row", "Machine Underhand Row"],
+    "Seated machine row",
+    "Middle back, lats and biceps.",
+    [
+      "Sit on the machine with your feet on the rests and knees slightly bent. If it has a chest pad, rest your chest on it.",
+      "Take the handles with straight arms: palms facing each other for neutral, palms up for underhand.",
+      "Sit tall and row your elbows back past your body. Squeeze your shoulder blades together.",
+      "Return slowly until your back stretches.",
+    ],
+    ["Sit tall. Don't rock back to pull.", "Pull with your elbows, not your hands."],
+    ["Lower back sore? Use a machine with a chest pad.", "Elbows sore? Use the grip with your palms facing each other."],
+  ),
   guide(
     ["Band Pullover"],
-    "Band pullover",
+    "Standing band pullover",
     "Lats.",
     [
-      "Set the band up as the video shows and hold it with nearly straight arms.",
-      "Brace your stomach and keep your ribs down.",
-      "Sweep your arms in an arc towards your hips and squeeze your lats.",
-      "Return slowly until you feel a stretch.",
+      "Fix the band up high. Stand facing it, take a step back and lean forward a little from your hips.",
+      "Hold the band with nearly straight arms reaching up in front of you.",
+      "Sweep your arms down in an arc to your hips and squeeze your lats.",
+      "Let them rise slowly until you feel a stretch.",
     ],
     ["Your elbows stay slightly bent and fixed.", "Start with some tension already on the band."],
-    ["Shoulders sore? Shorten the stretch.", "Too easy? Move further from the anchor."],
+    ["Shoulders sore? Don't let your arms rise as high.", "Too easy? Step further back."],
+  ),
+  guide(
+    ["Band Row"],
+    "Band row",
+    "Middle back, lats and biceps.",
+    [
+      "Fix the band at chest height. Stand facing it and step back until your arms are straight and the band is tight.",
+      "Stand tall with your stomach braced and knees soft.",
+      "Row your elbows back past your body and squeeze your shoulder blades together.",
+      "Return slowly.",
+    ],
+    ["Start with some tension already on the band.", "Hold the squeeze for a second."],
+    ["Too easy? Use a thicker band or step further back.", "Check the band for cracks before you start."],
+  ),
+  guide(
+    ["Cable Bench Press", "Cable Incline Bench Press", "Cable Decline Bench Press"],
+    "Cable press on a bench",
+    "Chest, front of the shoulders and triceps.",
+    [
+      "Put the bench between the two cables with the cables behind you. Sit back with your feet flat and a handle in each hand.",
+      "Squeeze your shoulder blades back and bring the handles level with your chest, elbows a little below your shoulders.",
+      "Press forward until your arms are straight and your hands nearly meet.",
+      "Return slowly until you feel your chest stretch.",
+    ],
+    ["Keep your back on the bench.", "Pressing slightly up works your upper chest more. Pressing slightly down works your lower chest more."],
+    ["Shoulders sore? Tuck your elbows in and don't go back as far.", "Hard to get into position? Ask someone to hand you the second handle."],
+  ),
+  guide(
+    ["Cable Bench Chest Fly"],
+    "Seated chest fly",
+    "Chest, especially when it's stretched.",
+    [
+      "Set the cables at chest height with the bench in between. Sit tall and hold a handle in each hand, arms open wide.",
+      "Keep your elbows slightly bent and your shoulder blades back.",
+      "Bring your hands together in front of your chest in a wide arc and squeeze.",
+      "Open slowly until you feel your chest stretch.",
+    ],
+    ["The bend in your elbows never changes.", "Pause when your hands meet."],
+    ["Shoulders sore? Don't let your arms go back as far.", "Use a lighter weight than you think."],
+  ),
+  drill(
+    ["Bodyweight Elevated Push-Up"],
+    "Push-up between two boxes",
+    "Chest, in a deep stretch, plus shoulders and triceps.",
+    [
+      "Put one hand on each of two low boxes or steps, a little wider than your shoulders. Make sure they can't slide.",
+      "Body straight from head to heels, stomach tight.",
+      "Lower your chest slowly between the boxes until you feel a stretch, elbows at about 45 degrees.",
+      "Push back up until your arms are straight.",
+    ],
+    ["The higher the boxes, the easier it is.", "Go slowly into the stretch and keep your hips in line."],
+    ["Too hard? Use one higher bench, or do them from your knees.", "Shoulders sore? Stop when your chest is level with your hands."],
   ),
 ];
