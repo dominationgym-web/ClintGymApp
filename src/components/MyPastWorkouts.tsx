@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Text } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { todayIso } from "@/lib/dates";
@@ -14,7 +14,7 @@ export default function MyPastWorkouts({ clientId }: { clientId: string }) {
   const [logs, setLogs] = useState<WorkoutLog[] | null>(null);
   const [sessions, setSessions] = useState<Record<string, WorkoutSession>>({});
 
-  useEffect(() => {
+  const load = useCallback(() => {
     const from = trainingLogStart(todayIso());
     Promise.all([
       supabase
@@ -32,6 +32,10 @@ export default function MyPastWorkouts({ clientId }: { clientId: string }) {
     });
   }, [clientId]);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
   if (!logs) return <Text style={{ color: themeText("#94A3B8"), fontSize: 13 }}>Loading…</Text>;
-  return <TrainerTrainingLog logs={logs} sessions={sessions} client />;
+  return <TrainerTrainingLog logs={logs} sessions={sessions} client onChanged={load} />;
 }

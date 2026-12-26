@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  bodyEntry,
   bodySeries,
   cardioChoices,
+  cardioEntry,
   cardioSeries,
   compare,
   liftChoices,
@@ -9,6 +11,7 @@ import {
   mainLiftOf,
   parseTime,
   sinceMonths,
+  timeText,
   weighInDueIn,
   type LiftLog,
 } from "@/lib/progress";
@@ -123,5 +126,21 @@ describe("compare and body", () => {
     expect(weighInDueIn("week", null, "2026-10-22")).toBe(0);
     expect(weighInDueIn("week", "2026-10-20", "2026-10-22")).toBe(5);
     expect(weighInDueIn("2weeks", "2026-10-01", "2026-10-22")).toBe(-7);
+  });
+});
+
+describe("fixing an entry", () => {
+  it("gives the time back as it is typed", () => {
+    for (const s of [10, 90, 150, 600, 1800, 3600, 3905]) expect(parseTime(timeText(s))).toBe(s);
+    expect(timeText(1800)).toBe("30");
+    expect(timeText(150)).toBe("2:30");
+  });
+
+  it("names the entry in the list", () => {
+    expect(cardioEntry({ id: "1", test_date: "2026-12-26", machine: "Bike erg", seconds: 1800, distance_m: 7006, calories: 492 })).toEqual({
+      title: "Bike erg · 30 min",
+      detail: "7006 m · 492 cal",
+    });
+    expect(bodyEntry({ id: "1", measured_on: "2026-12-26", weight_kg: 82.5, waist_cm: 90 })).toEqual({ title: "Weight 82.5 kg", detail: "Waist 90 cm" });
   });
 });

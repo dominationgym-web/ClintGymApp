@@ -25,7 +25,7 @@ export default function EditSetModal({
   set: WorkoutLog | null;
   onSaved: (updated: WorkoutLog) => void;
   onClose: () => void;
-  /** Given when the trainer logged this set in a live session (0210): shows "Remove this set". */
+  /** Given when the person logged this set themselves (0210, clients since 0255): shows "Remove this set". */
   onRemoved?: (removed: WorkoutLog) => void;
 }) {
   const [weight, setWeight] = useState("");

@@ -23,6 +23,7 @@ import type { ClientAchievement } from "@/types/database";
 import type { SetEffort, WorkoutLog } from "@/types/database";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import EditSetModal from "@/components/EditSetModal";
+import { clientCanRemove } from "@/lib/fixLiveWorkout";
 import { themeText, themedStyles } from "@/lib/theme";
 import { tap } from "@/lib/haptics";
 import NumberStepper from "@/components/NumberStepper";
@@ -250,7 +251,7 @@ export default function LogSetModal({
           {todaysSets.length > 0 && (
             <>
               <Text style={styles.heading}>Today's sets</Text>
-              <Text style={styles.hint}>Made a mistake? Tap a set to change it.</Text>
+              <Text style={styles.hint}>Made a mistake? Tap a set to change or remove it.</Text>
               {todaysSets.map((s) => (
                 <Pressable key={s.id} style={styles.loggedRow} onPress={() => setEditingSet(s)}>
                   <Text style={styles.loggedText}>
@@ -278,6 +279,16 @@ export default function LogSetModal({
           if (sets[sets.length - 1]?.id === updated.id) setWeight(updated.weight_kg !== null ? String(updated.weight_kg) : "");
         }}
         onClose={() => setEditingSet(null)}
+        onRemoved={
+          editingSet && clientCanRemove(editingSet, client?.id)
+            ? (gone) => {
+                // The sets after it move up one, as they do in the database.
+                const left = todaysSets.filter((s) => s.id !== gone.id);
+                let n = 0;
+                setTodaysSets(left.map((s) => (s.warm_up ? s : { ...s, set_number: ++n })));
+              }
+            : undefined
+        }
       />
     </Modal>
   );

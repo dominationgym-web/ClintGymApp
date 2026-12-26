@@ -17,11 +17,14 @@ export default function ProgressChart({
   unit,
   color = BRAND_GOLD,
   height = HEIGHT,
+  onHold,
 }: {
   points: Point[];
   unit: string;
   color?: string;
   height?: number;
+  /** Hold a dot to fix or delete what was logged that day. */
+  onHold?: (p: Point) => void;
 }) {
   const [width, setWidth] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -80,8 +83,9 @@ export default function ProgressChart({
             xy.map((p, i) => (
               <Pressable
                 key={`d${i}`}
-                hitSlop={8}
+                hitSlop={onHold ? 14 : 8}
                 onPress={() => setPicked(i)}
+                onLongPress={onHold ? () => onHold(points[i]) : undefined}
                 style={[
                   styles.dot,
                   { left: p.x - DOT / 2, top: p.y - DOT / 2, borderColor: themeBorder(color), backgroundColor: themeBg(picked === i ? "#fff" : color) },

@@ -36,7 +36,7 @@ import SupersetLogger from "@/components/SupersetLogger";
 import SupersetHeadsUp, { headsUpSeen, markHeadsUpSeen } from "@/components/SupersetHeadsUp";
 import { stationsSummary, supersetGroups, type SupersetGroup, type SupersetPick } from "@/lib/superset";
 import EditSetModal from "@/components/EditSetModal";
-import { removeLiveDay, trainerCanRemove } from "@/lib/fixLiveWorkout";
+import { removeLiveDay, clientCanRemove, trainerCanRemove } from "@/lib/fixLiveWorkout";
 import { LoggedSetsByExercise } from "@/components/LoggedSetsByExercise";
 import AchievementBadge from "@/components/AchievementBadge";
 import Celebration, { type CelebrationInfo } from "@/components/Celebration";
@@ -1858,7 +1858,7 @@ export default function ExerciseLibraryScreen() {
             {todaysSets.length > 0 && (
               <>
                 <Text style={styles.sectionHeading}>Today's sets</Text>
-                <Text style={styles.loggedSetHint}>Made a mistake? Tap a set to change it.</Text>
+                <Text style={styles.loggedSetHint}>Made a mistake? Tap a set to change or remove it.</Text>
                 {todaysSets.map((s) => (
                   <Pressable key={s.id} style={styles.loggedSetRow} onPress={() => setEditingSet(s)}>
                     <Text style={styles.loggedSetText}>
@@ -1879,7 +1879,7 @@ export default function ExerciseLibraryScreen() {
           set={editingSet}
           onSaved={setFixed}
           onClose={() => setEditingSet(null)}
-          onRemoved={editingSet && trainerCanRemove(editingSet, liveTrainerId) ? reloadTodaysSets : undefined}
+          onRemoved={editingSet && (live ? trainerCanRemove(editingSet, liveTrainerId) : clientCanRemove(editingSet, client?.id)) ? reloadTodaysSets : undefined}
         />
       </Modal>
       <EditSetModal

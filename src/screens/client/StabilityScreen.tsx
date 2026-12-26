@@ -149,6 +149,27 @@ export default function StabilityScreen({ role = "client", initialArea }: { role
     return true;
   };
 
+  // Logged wrong (GRIZZ, 2026-12-26): today's sets of one exercise come out, to log again.
+  const undoToday = (e: ClientStabilityProgram, exerciseKey: string, name: string) =>
+    Alert.alert("Delete today's sets?", `Everything you logged today for ${name} comes off. Then log it again.`, [
+      { text: "Keep them", style: "cancel" },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          const { data, error } = await supabase
+            .from("stability_logs")
+            .delete()
+            .eq("stability_program_id", e.id)
+            .eq("exercise_key", exerciseKey)
+            .eq("log_date", todayIso())
+            .select("id");
+          if (error || !data?.length) return Alert.alert("Couldn't delete them", error?.message ?? "Please try again.");
+          await loadLogs();
+        },
+      },
+    ]);
+
   if (!enrollments) {
     return (
       <View style={[styles.container, { justifyContent: "center" }]}>
@@ -420,6 +441,7 @@ export default function StabilityScreen({ role = "client", initialArea }: { role
             loggedToday={exLogs.some((l) => l.log_date === today)}
             open={openEx === item.ex}
             onToggle={() => setOpenEx((o) => (o === item.ex ? null : item.ex))}
+            onUndoToday={() => undoToday(enrollment, item.ex, ex.name)}
             onSave={(entries) => saveSets(enrollment, week, item.ex, ex.measure, entries)}
           />
         );
