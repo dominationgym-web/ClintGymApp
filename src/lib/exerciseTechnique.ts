@@ -1,8 +1,9 @@
 // Simple "how to do it" guides for clients, opened from the ? next to each
-// exercise. One guide per movement pattern (all curls share the curl guide,
-// all rows the row guide, and so on), matched by the exercise's name, then its
-// body part. Written for clients, in plain words: how to move, how to get the
+// exercise. An exercise that needs its own steps has them in exerciseGuides/
+// or sportsGuides.ts, by name. The rest share one guide per movement pattern
+// (all barbell curls share the curl guide, and so on), matched on the name. Written for clients, in plain words: how to move, how to get the
 // most from it, and how to make it fit their body.
+import { NAMED_GUIDES, namedGuide } from "@/lib/exerciseGuides";
 import { SPORTS_GUIDES } from "@/lib/sportsGuides";
 
 export type ExerciseTechnique = {
@@ -18,6 +19,8 @@ export type ExerciseTechnique = {
   adapt: string[];
   // Leave out GRIZZ's "muscle, not weight" rule (jumps, sprints, stretches).
   noWeightRule?: boolean;
+  // Only the body part is known, not the movement.
+  general?: boolean;
 };
 
 type Rule = { match: RegExp; technique: ExerciseTechnique };
@@ -98,6 +101,7 @@ const PUSH_UP: ExerciseTechnique = {
     "Too hard? Put your hands on a bench or wall, or do them from your knees.",
     "Wrists sore? Hold dumbbell handles or make fists so your wrists stay straight.",
   ],
+  noWeightRule: true,
 };
 
 const DIAMOND_PUSH_UP: ExerciseTechnique = {
@@ -114,6 +118,7 @@ const DIAMOND_PUSH_UP: ExerciseTechnique = {
     "Wrists or elbows sore? Move your hands a little wider apart.",
     "Too hard? Do them from your knees or with your hands on a bench.",
   ],
+  noWeightRule: true,
 };
 
 const CHEST_FLY: ExerciseTechnique = {
@@ -212,6 +217,7 @@ const PUSH_PRESS: ExerciseTechnique = {
     "Optional: if overhead work bothers your shoulders, ask your coach for a swap.",
     "Learn it light first. Speed matters more than weight here.",
   ],
+  noWeightRule: true,
 };
 
 const LANDMINE_PRESS: ExerciseTechnique = {
@@ -270,6 +276,7 @@ const OLYMPIC_LIFT: ExerciseTechnique = {
     "These are technical. Learn them with your coach and an empty bar first.",
     "Back or wrists sore? Ask your coach for a kettlebell swing or jump instead.",
   ],
+  noWeightRule: true,
 };
 
 const KETTLEBELL_SWING: ExerciseTechnique = {
@@ -283,6 +290,7 @@ const KETTLEBELL_SWING: ExerciseTechnique = {
   ],
   tips: ["It's a hip snap, not a squat and not an arm lift.", "Squeeze your bum hard at the top."],
   adapt: ["Keep your back flat. If it rounds, use a lighter bell.", "Lower back sore? Try a glute bridge or hip thrust instead."],
+  noWeightRule: true,
 };
 
 const TURKISH_GET_UP: ExerciseTechnique = {
@@ -308,6 +316,7 @@ const MAN_MAKER: ExerciseTechnique = {
   ],
   tips: ["Keep your hips steady during the rows.", "Pace yourself. It's a lot of work in one rep."],
   adapt: ["Step back instead of jumping.", "Skip the press if overhead work bothers your shoulders."],
+  noWeightRule: true,
 };
 
 const WALL_BALL: ExerciseTechnique = {
@@ -321,6 +330,7 @@ const WALL_BALL: ExerciseTechnique = {
   ],
   tips: ["Use your legs to throw, not just your arms.", "Find a steady rhythm."],
   adapt: ["Use a lighter ball or a lower target.", "Squat only as deep as is comfortable."],
+  noWeightRule: true,
 };
 
 const PULL_UP: ExerciseTechnique = {
@@ -416,8 +426,8 @@ const FACE_PULL: ExerciseTechnique = {
   pattern: "Face pull",
   feel: "Back of the shoulders and upper back.",
   steps: [
-    "Set the rope at face height and hold it with your thumbs pointing back.",
-    "Pull towards your face, splitting the rope apart.",
+    "Set the rope, bar, band or handles at about face height and take hold with your arms straight.",
+    "Pull towards your face. With a rope or band, pull the ends apart as you go.",
     "Finish with your elbows high and hands beside your ears.",
     "Return slowly.",
   ],
@@ -757,6 +767,7 @@ const JUMP: ExerciseTechnique = {
   ],
   tips: ["Land as quietly as you can.", "Quality over quantity. Rest between jumps."],
   adapt: ["Knees or ankles sore? Swap to a fast squat with no jump.", "Use a low box, and step down rather than jumping down."],
+  noWeightRule: true,
 };
 
 const WALL_SIT: ExerciseTechnique = {
@@ -769,6 +780,7 @@ const WALL_SIT: ExerciseTechnique = {
   ],
   tips: ["Keep breathing. Don't hold your breath.", "Keep your weight through your heels."],
   adapt: ["Hold higher up if it's too hard on your knees.", "Shorter holds with rests work too."],
+  noWeightRule: true,
 };
 
 const LEG_EXTENSION: ExerciseTechnique = {
@@ -1012,6 +1024,7 @@ const PLANK: ExerciseTechnique = {
   ],
   tips: ["A short hold done well beats a long sloppy one.", "Don't let your hips sag or stick up."],
   adapt: ["Too hard? Drop to your knees.", "Wrists sore? Use your forearms."],
+  noWeightRule: true,
 };
 
 const SIDE_PLANK: ExerciseTechnique = {
@@ -1024,6 +1037,7 @@ const SIDE_PLANK: ExerciseTechnique = {
   ],
   tips: ["Push your top hip slightly forward.", "Keep your head in line."],
   adapt: ["Bend your knees to make it easier.", "Shorter holds are fine."],
+  noWeightRule: true,
 };
 
 const DEAD_BUG: ExerciseTechnique = {
@@ -1037,6 +1051,7 @@ const DEAD_BUG: ExerciseTechnique = {
   ],
   tips: ["If your lower back lifts off the floor, you've gone too far.", "Breathe out as you reach."],
   adapt: ["Great for sore backs.", "Move just the legs or just the arms to make it easier."],
+  noWeightRule: true,
 };
 
 const BIRD_DOG: ExerciseTechnique = {
@@ -1050,6 +1065,7 @@ const BIRD_DOG: ExerciseTechnique = {
   ],
   tips: ["Imagine a glass of water on your lower back. Don't spill it.", "Reach long, not high. Your hips stay level."],
   adapt: ["Great for sore backs.", "Easier: move only the leg, or only the arm."],
+  noWeightRule: true,
 };
 
 const PALLOF: ExerciseTechnique = {
@@ -1125,6 +1141,7 @@ const SUPERMAN: ExerciseTechnique = {
   ],
   tips: ["Small lift. Squeeze your bum.", "Keep your neck in line, looking at the floor."],
   adapt: ["Lift only arms or only legs to make it easier.", "Stop if your lower back pinches."],
+  noWeightRule: true,
 };
 
 const NECK: ExerciseTechnique = {
@@ -1159,6 +1176,7 @@ const MOBILITY: ExerciseTechnique = {
   steps: ["Move slowly into the stretch.", "Breathe and relax into it.", "Come out of it slowly."],
   tips: ["Gentle is better. Breathe out to go a little further.", "A little every day beats a lot once a week."],
   adapt: ["Stretch to mild tension, never pain.", "Use less range on stiff days."],
+  noWeightRule: true,
 };
 
 const JEFFERSON_CURL: ExerciseTechnique = {
@@ -1180,6 +1198,7 @@ const DEAD_HANG: ExerciseTechnique = {
   steps: ["Hold the bar with your hands shoulder width apart.", "Let your body hang, feet off the floor.", "Breathe and relax your shoulders."],
   tips: ["Build up your time a little each week.", "Great for grip and shoulder health."],
   adapt: ["Keep your toes on a box to take some weight off.", "Stop if your shoulders pinch."],
+  noWeightRule: true,
 };
 
 const CARDIO_RUN: ExerciseTechnique = {
@@ -1192,6 +1211,7 @@ const CARDIO_RUN: ExerciseTechnique = {
   ],
   tips: ["Easy runs should feel easy enough to talk.", "Short, quick steps are kinder to your joints."],
   adapt: ["Knees sore? Walk-run intervals, or swap to the bike or elliptical.", "Build up gradually, and keep any single run no more than about 10% longer than your longest run in the last month."],
+  noWeightRule: true,
 };
 
 const CARDIO_WALK: ExerciseTechnique = {
@@ -1200,6 +1220,7 @@ const CARDIO_WALK: ExerciseTechnique = {
   steps: ["Start easy to warm up.", "Stand tall and push through your whole foot.", "Hold the pace or incline your coach set."],
   tips: ["Try not to hold onto the rails. Swing your arms.", "Incline makes it harder without the pounding of running."],
   adapt: ["Lower the incline or speed to suit you.", "Great for sore joints."],
+  noWeightRule: true,
 };
 
 const CARDIO_CYCLE: ExerciseTechnique = {
@@ -1212,6 +1233,7 @@ const CARDIO_CYCLE: ExerciseTechnique = {
   ],
   tips: ["Push and pull through the whole pedal circle.", "Keep your upper body relaxed."],
   adapt: ["Very kind to the knees and back.", "Lower the resistance on tired days."],
+  noWeightRule: true,
 };
 
 const CARDIO_ROW: ExerciseTechnique = {
@@ -1224,6 +1246,7 @@ const CARDIO_ROW: ExerciseTechnique = {
   ],
   tips: ["Most of the power comes from your legs.", "Long, strong strokes beat fast, short ones."],
   adapt: ["Lower back sore? Keep it easy and focus on form.", "Use a lower damper setting."],
+  noWeightRule: true,
 };
 
 const CARDIO_SWIM: ExerciseTechnique = {
@@ -1232,6 +1255,7 @@ const CARDIO_SWIM: ExerciseTechnique = {
   steps: ["Warm up with a few easy lengths.", "Keep a steady rhythm and breathe out under water.", "Do the sets your coach planned, then swim easy to finish."],
   tips: ["Smooth and long beats fast and choppy.", "Rest at the wall when you need to."],
   adapt: ["Very kind to joints.", "Use a kickboard to work just arms or just legs."],
+  noWeightRule: true,
 };
 
 const CARDIO_CONDITIONING: ExerciseTechnique = {
@@ -1240,6 +1264,7 @@ const CARDIO_CONDITIONING: ExerciseTechnique = {
   steps: ["Warm up first.", "Work hard for the time your coach set, keeping good form.", "Rest, then go again."],
   tips: ["Keep your form even when tired.", "Breathe steadily."],
   adapt: ["Slow it down or take out jumps if your joints complain.", "Shorter rounds with more rest are fine."],
+  noWeightRule: true,
 };
 
 const SHADOW_BOXING: ExerciseTechnique = {
@@ -1253,6 +1278,7 @@ const SHADOW_BOXING: ExerciseTechnique = {
   ],
   tips: ["Hands back to your chin after every punch.", "Turn your hips and back foot into the power punches. Breathe out on each one."],
   adapt: ["Throw at half speed until your form is sharp.", "Shoulders sore? Shorter rounds with more footwork."],
+  noWeightRule: true,
 };
 
 const BATTLE_ROPES: ExerciseTechnique = {
@@ -1266,6 +1292,7 @@ const BATTLE_ROPES: ExerciseTechnique = {
   ],
   tips: ["The power comes from your hips and legs, not just your arms.", "Keep breathing. Don't hold your breath."],
   adapt: ["Step closer to the anchor to make it easier.", "Lower back sore? Stand taller and make smaller waves."],
+  noWeightRule: true,
 };
 
 const JUMP_ROPE: ExerciseTechnique = {
@@ -1279,6 +1306,7 @@ const JUMP_ROPE: ExerciseTechnique = {
   ],
   tips: ["Small, quiet jumps. Land softly.", "If you trip, just reset and go again."],
   adapt: ["No rope or low ceiling? Do the same hops without one.", "Sore shins or calves? March on the spot instead."],
+  noWeightRule: true,
 };
 
 const BURPEE: ExerciseTechnique = {
@@ -1292,6 +1320,7 @@ const BURPEE: ExerciseTechnique = {
   ],
   tips: ["Keep your back flat in the push-up position.", "Steady pace beats racing and stopping."],
   adapt: ["Step back instead of jumping to take the load off your joints.", "Leave out the jump at the top."],
+  noWeightRule: true,
 };
 
 const MOUNTAIN_CLIMBER: ExerciseTechnique = {
@@ -1305,6 +1334,7 @@ const MOUNTAIN_CLIMBER: ExerciseTechnique = {
   ],
   tips: ["Don't let your bum lift up.", "Shoulders stay over your hands."],
   adapt: ["Slow it down to a march.", "Wrists sore? Put your hands on a bench."],
+  noWeightRule: true,
 };
 
 const CARDIO_SLED: ExerciseTechnique = {
@@ -1313,6 +1343,7 @@ const CARDIO_SLED: ExerciseTechnique = {
   steps: ["Lean into the sled with your arms straight (push) or hold the rope (pull).", "Drive with short, powerful steps.", "Keep your back flat."],
   tips: ["Low body angle for pushing.", "Steady steps, don't sprint into it from standing."],
   adapt: ["Lighter load on sore days.", "Kind to knees because there's no lowering part."],
+  noWeightRule: true,
 };
 
 const CARDIO_GENERAL: ExerciseTechnique = {
@@ -1321,11 +1352,12 @@ const CARDIO_GENERAL: ExerciseTechnique = {
   steps: ["Start with a few easy minutes.", "Hold the effort your coach set.", "Finish with a few easy minutes."],
   tips: ["Steady and consistent wins.", "Breathe in a rhythm."],
   adapt: ["Lower the effort on tired days.", "Pick a machine that's kind to any sore joints."],
+  noWeightRule: true,
 };
 
 const CARDIO_RULES: Rule[] = [
-  { match: /rowing|skierg/, technique: CARDIO_ROW },
-  { match: /cycl|bike|spin|ride/, technique: CARDIO_CYCLE },
+  { match: /\browing|\bski ?erg/, technique: CARDIO_ROW },
+  { match: /\bcycl|\bbike|\bspin\b|\bspinning|\bride\b/, technique: CARDIO_CYCLE },
   { match: /swim/, technique: CARDIO_SWIM },
   { match: /sled/, technique: CARDIO_SLED },
   { match: /shadow boxing/, technique: SHADOW_BOXING },
@@ -1335,7 +1367,7 @@ const CARDIO_RULES: Rule[] = [
   { match: /mountain climber/, technique: MOUNTAIN_CLIMBER },
   { match: /jumping jack/, technique: CARDIO_CONDITIONING },
   { match: /walk|hik|hill|stair|versaclimber|elliptical|arc trainer/, technique: CARDIO_WALK },
-  { match: /run/, technique: CARDIO_RUN },
+  { match: /\brun/, technique: CARDIO_RUN },
 ];
 
 // First match wins, so more specific patterns come first.
@@ -1418,7 +1450,7 @@ const RULES: Rule[] = [
   { match: /chest-supported|seal row/, technique: ROW },
   { match: /bent-over|pendlay|yates|underhand barbell row|gorilla|t-bar/, technique: BENT_OVER_ROW },
   { match: /single-arm.*row|^dumbbell row|meadows|kettlebell row|iso-lateral/, technique: SINGLE_ARM_ROW },
-  { match: /row/, technique: ROW },
+  { match: /\brows?\b/, technique: ROW },
 
   // Shoulders and traps.
   { match: /rear-delt|reverse fly|reverse pec deck/, technique: REAR_DELT_FLY },
@@ -1441,52 +1473,81 @@ const RULES: Rule[] = [
   { match: /skull crusher|tricep extension/, technique: SKULL_CRUSHER },
   { match: /close-grip.*bench|jm press|tate press/, technique: CLOSE_GRIP_PRESS },
   { match: /bench dip/, technique: BENCH_DIP },
-  { match: /dip/, technique: DIP },
+  { match: /(?<!hip )\bdips?\b/, technique: DIP },
 
   // Chest.
   { match: /diamond push-up/, technique: DIAMOND_PUSH_UP },
   { match: /push-up/, technique: PUSH_UP },
-  { match: /fly/, technique: CHEST_FLY },
+  { match: /\bfly|\bflies/, technique: CHEST_FLY },
   { match: /floor press/, technique: FLOOR_PRESS },
   { match: /bench press|chest press|dumbbell press|incline barbell press/, technique: BENCH_PRESS },
 ];
 
-// When the name doesn't match, fall back on the body part.
-const CATEGORY_FALLBACK: Record<string, ExerciseTechnique> = {
-  Push: BENCH_PRESS,
-  Pull: ROW,
-  Legs: SQUAT,
-  Quads: LEG_EXTENSION,
-  Hamstrings: LEG_CURL,
-  "Posterior Chain": RDL,
-  Glutes: HIP_THRUST,
-  Adductors: ADDUCTION,
-  Calves: CALF_RAISE,
-  Shoulders: LATERAL_RAISE,
-  "Overhead Press": OVERHEAD_PRESS,
-  Traps: SHRUG,
-  Biceps: CURL,
-  Triceps: PUSHDOWN,
-  "Forearms & Grip": FOREARM,
-  Core: CRUNCH,
-  Mobility: MOBILITY,
-  Flexibility: MOBILITY,
-  Neck: NECK,
-  "Full Body": CARDIO_CONDITIONING,
-  Cardio: CARDIO_GENERAL,
+// When only the body part is known, say only what is true for every exercise
+// on it. It used to borrow another exercise's steps (Core got the crunch), so
+// a balance exercise told clients to do sit-ups (GRIZZ, 2026-12-25).
+const BODY_PART_FEEL: Record<string, string> = {
+  Push: "Chest, shoulders and triceps.",
+  Pull: "Back and biceps.",
+  Legs: "Thighs and bum.",
+  Quads: "Quads (front of the thighs).",
+  Hamstrings: "Hamstrings (back of the thighs).",
+  "Posterior Chain": "Hamstrings, bum and back.",
+  Glutes: "Bum (glutes).",
+  Adductors: "Inner thighs.",
+  Calves: "Calves.",
+  Shoulders: "Shoulders.",
+  "Overhead Press": "Shoulders and triceps.",
+  Traps: "Traps (top of your shoulders and neck).",
+  Biceps: "Biceps (front of the upper arm).",
+  Triceps: "Triceps (back of the upper arm).",
+  "Forearms & Grip": "Forearms and grip.",
+  Core: "Core (stomach, sides and lower back).",
+  Mobility: "Gentle movement in the target area.",
+  Flexibility: "Gentle stretch in the target area.",
+  Neck: "Neck.",
+  "Full Body": "Whole body.",
+  Plyometrics: "Legs: power and speed.",
+  "Speed & Agility": "Legs, heart and lungs.",
 };
+
+const GENERAL_GUIDES: Record<string, ExerciseTechnique> = Object.fromEntries(
+  Object.entries(BODY_PART_FEEL).map(([category, feel]) => [
+    category,
+    {
+      pattern: `${category} exercise`,
+      feel,
+      steps: [
+        "Watch the video first, so you know the start and finish of the movement.",
+        "Get into the start position and find your balance before you begin.",
+        "Move slowly and with control, the way the video shows.",
+        "Return to the start with the same control, then go again.",
+      ],
+      tips: ["Keep breathing the whole time.", "Stop the set when you can't keep the movement tidy."],
+      adapt: ["Not sure how it goes? Ask your coach to show you before you start.", "Make the movement smaller or lighter if it feels too hard."],
+      noWeightRule: true,
+      general: true,
+    },
+  ]),
+);
 
 // The guide for an exercise. Null only when neither its name nor body part
 // is recognised (e.g. a trainer's own exercise with no body part).
 export function techniqueFor(name: string, category?: string | null): ExerciseTechnique | null {
-  if (SPORTS_GUIDES[name]) return SPORTS_GUIDES[name];
+  const own = SPORTS_GUIDES[name] ?? namedGuide(name);
+  if (own) return own;
   const lower = name.toLowerCase();
-  if (category === "Cardio") {
-    return CARDIO_RULES.find((r) => r.match.test(lower))?.technique ?? CARDIO_GENERAL;
-  }
-  const rule = RULES.find((r) => r.match.test(lower)) ?? CARDIO_RULES.find((r) => r.match.test(lower));
+  const cardio = () => CARDIO_RULES.find((r) => r.match.test(lower))?.technique ?? null;
+  if (category === "Cardio") return cardio() ?? CARDIO_GENERAL;
+  const rule = RULES.find((r) => r.match.test(lower));
   if (rule) return rule.technique;
-  return (category && CATEGORY_FALLBACK[category]) || null;
+  // "Walk" or "run" in the name only means cardio when the body part doesn't
+  // say otherwise: a band walk for the glutes is not a treadmill walk.
+  if (!category || category === "Full Body") {
+    const match = cardio();
+    if (match) return match;
+  }
+  return (category && GENERAL_GUIDES[category]) || null;
 }
 
 // Every distinct guide, for tests.
@@ -1494,7 +1555,9 @@ export const ALL_TECHNIQUES: ExerciseTechnique[] = Array.from(
   new Set(
     [...RULES, ...CARDIO_RULES]
       .map((r) => r.technique)
-      .concat(Object.values(CATEGORY_FALLBACK))
+      .concat(CARDIO_GENERAL)
+      .concat(NAMED_GUIDES.map((g) => g.technique))
+      .concat(Object.values(GENERAL_GUIDES))
       .concat(Object.values(SPORTS_GUIDES)),
   ),
 );
