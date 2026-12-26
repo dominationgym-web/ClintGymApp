@@ -8,11 +8,15 @@ import type { WorkoutLog } from "@/types/database";
 export const trainerCanRemove = (set: WorkoutLog, trainerId: string | null | undefined) =>
   !!trainerId && set.logged_by === trainerId;
 
+/** True when the client logged the set themselves, so they may remove it; their coach's sets stay. */
+export const clientCanRemove = (set: WorkoutLog, clientId: string | null | undefined) =>
+  !!clientId && set.client_id === clientId && (!set.logged_by || set.logged_by === clientId);
+
 /** Remove one set. Returns an error message, or null when it worked. */
 export async function removeLiveSet(set: WorkoutLog): Promise<string | null> {
   const { data, error } = await supabase.from("workout_logs").delete().eq("id", set.id).select("id");
   if (error) return error.message;
-  if (!data?.length) return "Only sets you logged in a live session can be removed.";
+  if (!data?.length) return "Only sets you logged yourself can be removed.";
   // Set numbers close up again and the 🤝 result counts what's left.
   const { data: left } = await supabase.rpc("resync_live_day", { p_client: set.client_id, p_date: set.log_date });
   if (left === 0) await removeLiveResult(set.client_id, set.log_date);

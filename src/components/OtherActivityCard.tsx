@@ -50,6 +50,9 @@ export default function OtherActivityCard({ clientId, role }: { clientId: string
     load();
   }, [load]);
 
+  // Tap or hold a row to fix it or take it out (GRIZZ, 2026-12-26).
+  const [fixing, setFixing] = useState<ClientActivity | null>(null);
+
   const remove = (row: ClientActivity) =>
     Alert.alert("Remove this?", `${activityTitle(row)} on ${dayLabel(row.activity_date, today)}`, [
       { text: "Keep", style: "cancel" },
@@ -59,6 +62,7 @@ export default function OtherActivityCard({ clientId, role }: { clientId: string
         onPress: async () => {
           const { error } = await supabase.from("client_activities").delete().eq("id", row.id);
           if (error) Alert.alert("Couldn't remove it", error.message);
+          else setFixing(null);
           load();
         },
       },
@@ -80,7 +84,7 @@ export default function OtherActivityCard({ clientId, role }: { clientId: string
         rows.map((r) => {
           const pace = activityPace(r);
           return (
-            <Pressable key={r.id} style={styles.row} onLongPress={role === "client" ? () => remove(r) : undefined}>
+            <Pressable key={r.id} style={styles.row} disabled={role !== "client"} onPress={() => setFixing(r)} onLongPress={() => setFixing(r)}>
               <Text style={styles.rowIcon}>{findActivityKind(r.kind).icon}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle}>
@@ -94,9 +98,9 @@ export default function OtherActivityCard({ clientId, role }: { clientId: string
                 {r.notes ? <Text style={styles.rowNotes}>{r.notes}</Text> : null}
               </View>
               {role === "client" && (
-                <Pressable onPress={() => remove(r)} hitSlop={8}>
-                  <Text style={styles.removeText}>✕</Text>
-                </Pressable>
+                <Text style={styles.removeText} accessibilityLabel="Fix or delete">
+                  ✏️
+                </Text>
               )}
             </Pressable>
           );
@@ -110,11 +114,17 @@ export default function OtherActivityCard({ clientId, role }: { clientId: string
       {role === "client" && <WatchLink clientId={clientId} onSynced={load} />}
       {role === "client" && (
         <LogActivityModal
-          visible={logging}
+          visible={logging || !!fixing}
+          fixing={fixing}
           clientId={clientId}
-          onClose={() => setLogging(false)}
+          onClose={() => {
+            setLogging(false);
+            setFixing(null);
+          }}
+          onRemove={remove}
           onSaved={() => {
             setLogging(false);
+            setFixing(null);
             load();
           }}
         />
@@ -123,7 +133,22 @@ export default function OtherActivityCard({ clientId, role }: { clientId: string
   );
 }
 
-function LogActivityModal({ visible, clientId, onClose, onSaved }: { visible: boolean; clientId: string; onClose: () => void; onSaved: () => void }) {
+function LogActivityModal({
+  visible,
+  fixing,
+  clientId,
+  onClose,
+  onSaved,
+  onRemove,
+}: {
+  visible: boolean;
+  /** The entry being fixed; null logs a new one. */
+  fixing: ClientActivity | null;
+  clientId: string;
+  onClose: () => void;
+  onSaved: () => void;
+  onRemove: (row: ClientActivity) => void;
+}) {
   const today = todayIso();
   const [kind, setKind] = useState<ActivityKind>("walk");
   const [name, setName] = useState("");
@@ -137,15 +162,15 @@ function LogActivityModal({ visible, clientId, onClose, onSaved }: { visible: bo
 
   useEffect(() => {
     if (!visible) return;
-    setKind("walk");
-    setName("");
-    setDay(today);
-    setMinutes("");
-    setDistance("");
-    setHr("");
-    setEffort(null);
-    setNotes("");
-  }, [visible, today]);
+    setKind(fixing?.kind ?? "walk");
+    setName(fixing?.name ?? "");
+    setDay(fixing?.activity_date ?? today);
+    setMinutes(fixing?.minutes != null ? String(fixing.minutes) : "");
+    setDistance(fixing?.distance_km != null ? String(fixing.distance_km) : "");
+    setHr(fixing?.avg_hr != null ? String(fixing.avg_hr) : "");
+    setEffort(fixing?.effort ?? null);
+    setNotes(fixing?.notes ?? "");
+  }, [visible, fixing, today]);
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, -i));
   const showDistance = findActivityKind(kind).distance;
@@ -157,8 +182,7 @@ function LogActivityModal({ visible, clientId, onClose, onSaved }: { visible: bo
       return;
     }
     setSaving(true);
-    const { error } = await supabase.from("client_activities").insert({
-      client_id: clientId,
+    const values = {
       activity_date: day,
       kind,
       name: name.trim() || null,
@@ -167,7 +191,10 @@ function LogActivityModal({ visible, clientId, onClose, onSaved }: { visible: bo
       avg_hr: parsed.avg_hr,
       effort,
       notes: notes.trim() || null,
-    });
+    };
+    const { error } = fixing
+      ? await supabase.from("client_activities").update(values).eq("id", fixing.id)
+      : await supabase.from("client_activities").insert({ client_id: clientId, ...values });
     setSaving(false);
     if (error) {
       Alert.alert("Couldn't save it", error.message);
@@ -181,7 +208,7 @@ function LogActivityModal({ visible, clientId, onClose, onSaved }: { visible: bo
       <KeyboardSafe>
         <View style={styles.backdrop}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-            <Text style={styles.sheetTitle}>Log exercise</Text>
+            <Text style={styles.sheetTitle}>{fixing ? "Fix this exercise" : "Log exercise"}</Text>
             <Text style={styles.label}>What did you do?</Text>
             <View style={styles.chips}>
               {ACTIVITY_KINDS.map((k) => (
@@ -239,8 +266,13 @@ function LogActivityModal({ visible, clientId, onClose, onSaved }: { visible: bo
               maxLength={500}
             />
             <Pressable style={[styles.button, saving && { opacity: 0.6 }]} onPress={save} disabled={saving}>
-              <Text style={styles.buttonText}>{saving ? "Saving…" : "Save"}</Text>
+              <Text style={styles.buttonText}>{saving ? "Saving…" : fixing ? "Save the change" : "Save"}</Text>
             </Pressable>
+            {fixing && (
+              <Pressable style={styles.remove} onPress={() => onRemove(fixing)} disabled={saving}>
+                <Text style={styles.removeButtonText}>🗑 Delete this</Text>
+              </Pressable>
+            )}
             <Pressable style={styles.cancel} onPress={onClose}>
               <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
@@ -263,6 +295,8 @@ const styles = themedStyles({
   rowDetails: { color: "#CBD5E1", fontSize: 12, marginTop: 2 },
   rowNotes: { color: "#94A3B8", fontSize: 12, marginTop: 2, fontStyle: "italic" },
   removeText: { color: "#64748B", fontSize: 16 },
+  remove: { borderRadius: 10, borderWidth: 1.5, borderColor: "#EF4444", paddingVertical: 11, alignItems: "center", marginTop: 10 },
+  removeButtonText: { color: "#F87171", fontWeight: "800", fontSize: 15 },
   button: { backgroundColor: BRAND_GOLD, borderRadius: 10, paddingVertical: 12, alignItems: "center", marginTop: 12 },
   buttonText: { color: "#0B1426", fontWeight: "700", fontSize: 15 },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.6)" },

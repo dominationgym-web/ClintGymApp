@@ -22,12 +22,15 @@ export default function OptionsSheet({
   title,
   subtitle,
   options,
+  more,
   onClose,
 }: {
   // null hides the sheet.
   title: string | null;
   subtitle?: string;
   options: SheetOption[];
+  /** A link under the options that keeps the sheet open, e.g. "Show older ones". */
+  more?: { label: string; onPress: () => void };
   onClose: () => void;
 }) {
   return (
@@ -49,6 +52,11 @@ export default function OptionsSheet({
           {o.detail ? <Text style={styles.detail}>{o.detail}</Text> : null}
         </Pressable>
       ))}
+      {more && (
+        <Pressable style={styles.more} onPress={more.onPress}>
+          <Text style={styles.moreText}>{more.label}</Text>
+        </Pressable>
+      )}
       <Pressable style={styles.cancel} onPress={onClose}>
         <Text style={styles.cancelText}>Cancel</Text>
       </Pressable>
@@ -70,6 +78,8 @@ const styles = themedStyles({
   optionText: { color: BRAND_GOLD, fontWeight: "800", fontSize: 16 },
   danger: { color: "#F87171" },
   detail: { color: "#CBD5E1", fontSize: 12, marginTop: 2 },
+  more: { paddingVertical: 12, alignItems: "center", marginTop: 4 },
+  moreText: { color: BRAND_GOLD, fontWeight: "700", fontSize: 14 },
   cancel: { paddingVertical: 14, alignItems: "center", marginTop: 6 },
   cancelText: { color: "#CBD5E1", fontWeight: "700", fontSize: 15 },
 });

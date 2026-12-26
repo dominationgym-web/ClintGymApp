@@ -11,7 +11,7 @@ import { themeBg, themeText, themedStyles } from "@/lib/theme";
 import { useStepBack } from "@/hooks/useStepBack";
 import EditSetModal from "@/components/EditSetModal";
 import { LoggedSetsByExercise } from "@/components/LoggedSetsByExercise";
-import { removeLiveDay, trainerCanRemove } from "@/lib/fixLiveWorkout";
+import { clientCanRemove, removeLiveDay, trainerCanRemove } from "@/lib/fixLiveWorkout";
 
 const EFFORT_LABEL: Record<string, string> = PROGRESSION_EFFORT_LABEL;
 
@@ -43,11 +43,12 @@ export default function TrainerTrainingLog({
   const [open, setOpen] = useState<string | null>(null);
   // Phone Back closes what is open first, one step at a time.
   useStepBack(open !== null, () => setOpen(null));
-  // Trainer: the day's sets as buttons to fix (GRIZZ 2026-11-10).
+  // The day's sets as buttons to fix: the trainer (GRIZZ 2026-11-10) and the client (2026-12-26).
   const [fixing, setFixing] = useState<string | null>(null);
   useStepBack(fixing !== null, () => setFixing(null));
   const [editing, setEditing] = useState<WorkoutLog | null>(null);
-  const canFix = !client && !!trainerId;
+  const canFix = client ? !!onChanged : !!trainerId;
+  const canRemove = (s: WorkoutLog) => (client ? clientCanRemove(s, s.client_id) : trainerCanRemove(s, trainerId));
 
   const deleteDay = (date: string, label: string, live: boolean) => {
     if (!trainerId || !clientId) return;
@@ -127,7 +128,7 @@ export default function TrainerTrainingLog({
                     <Text style={styles.actionText}>{fixing === day.date ? "Done fixing" : "✏️ Fix a set"}</Text>
                   </Pressable>
                 )}
-                {(day.exercises.some((e) => e.sets.some((s) => trainerCanRemove(s, trainerId))) || (result?.in_person && day.setCount === 0)) && (
+                {!client && (day.exercises.some((e) => e.sets.some((s) => trainerCanRemove(s, trainerId))) || (result?.in_person && day.setCount === 0)) && (
                   <Pressable style={styles.actionRed} onPress={() => deleteDay(day.date, day.label, !!result?.in_person)}>
                     <Text style={styles.actionRedText}>🗑 {result?.in_person ? "Delete this live session" : "Delete the sets you logged"}</Text>
                   </Pressable>
@@ -142,7 +143,7 @@ export default function TrainerTrainingLog({
           set={editing}
           onSaved={() => onChanged?.()}
           onClose={() => setEditing(null)}
-          onRemoved={editing && trainerCanRemove(editing, trainerId) ? () => onChanged?.() : undefined}
+          onRemoved={editing && canRemove(editing) ? () => onChanged?.() : undefined}
         />
       )}
     </View>
