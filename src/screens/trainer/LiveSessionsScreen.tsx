@@ -20,6 +20,7 @@ import CalendarImportModal from "@/components/sessions/CalendarImportModal";
 import { onGuideOpen, takeGuideOpen } from "@/lib/setupGuide";
 import SessionInvoiceView from "@/components/sessions/SessionInvoiceView";
 import ChangeInvoice from "@/components/sessions/ChangeInvoice";
+import { isStoppedDraft } from "@/lib/stoppedInvoices";
 import { invoiceSum, rundownRows, sumRows } from "@/lib/invoiceRundown";
 import { useInvoiceRundown } from "@/lib/invoiceRundownQuery";
 import SessionTimeChips from "@/components/sessions/SessionTimeChips";
@@ -365,7 +366,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
               onOpenPage={(clientId) => navigation.navigate("ClientDetail", { clientId })}
             />
           )}
-          {tab === "invoices" && <InvoicesTab plans={plans} drafts={drafts} byId={byId} sessions={sessions} pairs={pairs} onChanged={load} />}
+          {tab === "invoices" && <InvoicesTab plans={plans} drafts={drafts} byId={byId} sessions={sessions} pairs={pairs} stops={stops} onChanged={load} />}
           {tab === "setup" && <SetupTab settings={settings} onSaved={setSettings} />}
         </ScrollView>
       )}
@@ -1663,8 +1664,11 @@ function InvoicesTab({
   byId,
   sessions,
   pairs,
+  stops,
   onChanged,
 }: {
+  /** Clients who stopped training (0207): their empty or credit-only drafts leave the list. */
+  stops: ClientStop[];
   sessions: LiveSession[];
   /** Pairs (0224): one invoice for a couple, or split. */
   pairs: SessionPair[];
@@ -1677,8 +1681,9 @@ function InvoicesTab({
   // From the 28th it opens on next month: paid-in-advance invoices are made
   // then, so trainers get paid on time (GRIZZ, 2026-11-29).
   const [month, setMonth] = useState(() => (new Date().getDate() >= 28 ? shiftMonth(monthStart(new Date()), 1) : monthStart(new Date())));
-  const [rows, setRows] = useState<SessionInvoice[]>([]);
+  const [allRows, setRows] = useState<SessionInvoice[]>([]);
   const [open, setOpen] = useState<SessionInvoice | null>(null);
+  const [showStopped, setShowStopped] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const loadMonth = useCallback(async () => {
@@ -1742,12 +1747,15 @@ function InvoicesTab({
     refresh();
   };
 
+  const stopped = (inv: SessionInvoice) => isStoppedDraft(inv, stops, sessions);
+  const rows = allRows.filter((r) => !stopped(r));
+  const stoppedRows = [...drafts.filter((d) => d.month !== month && !isEmptyDraft(d)), ...allRows].filter(stopped);
   const currency = rows[0]?.currency ?? "ZAR";
   const total = rows.reduce((t, r) => t + Number(r.total), 0);
   const paid = rows.filter((r) => r.status === "paid").reduce((t, r) => t + Number(r.total), 0);
   // A couple on one invoice: "Dave & Sharde".
   const name = (inv: SessionInvoice) => invoiceTitle(inv, (inv.client_id ? byId[inv.client_id]?.name : inv.guest_name) ?? "Client");
-  const otherDrafts = drafts.filter((d) => d.month !== month && !isEmptyDraft(d));
+  const otherDrafts = drafts.filter((d) => d.month !== month && !isEmptyDraft(d) && !stopped(d));
 
   // Check, then one tap sends them all (GRIZZ, 2026-11-18: "okay, but
   // Trainer needs to check before and give the okay"). Nothing goes out by itself.
@@ -1861,6 +1869,26 @@ function InvoicesTab({
       ) : (
         <Text style={styles.helper}>Set up a client on the Clients tab first.</Text>
       )}
+      {/* Off the list, the totals and Send all, but still here to look up (GRIZZ 2026-12-28). */}
+      {stoppedRows.length ? (
+        <Pressable style={styles.outline} onPress={() => setShowStopped(!showStopped)}>
+          <Text style={styles.outlineText}>
+            🛑 Stopped training · {stoppedRows.length} not sent {showStopped ? "⌄" : "›"}
+          </Text>
+        </Pressable>
+      ) : null}
+      {showStopped
+        ? stoppedRows.map((inv) => (
+            <InvoiceRow
+              key={inv.id}
+              inv={inv}
+              name={`${name(inv)} · ${monthLabel(inv.month)}`}
+              onPress={() => setOpen(inv)}
+              onPaid={() => togglePaid(inv)}
+              paying={paying === inv.id}
+            />
+          ))
+        : null}
 
       <InvoiceModal
         invoice={open}
