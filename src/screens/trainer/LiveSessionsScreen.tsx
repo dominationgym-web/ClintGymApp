@@ -19,6 +19,8 @@ import ContractEditor from "@/components/sessions/ContractEditor";
 import CalendarImportModal from "@/components/sessions/CalendarImportModal";
 import { onGuideOpen, takeGuideOpen } from "@/lib/setupGuide";
 import SessionInvoiceView from "@/components/sessions/SessionInvoiceView";
+import ChangeInvoice from "@/components/sessions/ChangeInvoice";
+import { isStoppedDraft } from "@/lib/stoppedInvoices";
 import { invoiceSum, rundownRows, sumRows } from "@/lib/invoiceRundown";
 import { useInvoiceRundown } from "@/lib/invoiceRundownQuery";
 import SessionTimeChips from "@/components/sessions/SessionTimeChips";
@@ -364,7 +366,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
               onOpenPage={(clientId) => navigation.navigate("ClientDetail", { clientId })}
             />
           )}
-          {tab === "invoices" && <InvoicesTab plans={plans} drafts={drafts} byId={byId} sessions={sessions} pairs={pairs} onChanged={load} />}
+          {tab === "invoices" && <InvoicesTab plans={plans} drafts={drafts} byId={byId} sessions={sessions} pairs={pairs} stops={stops} onChanged={load} />}
           {tab === "setup" && <SetupTab settings={settings} onSaved={setSettings} />}
         </ScrollView>
       )}
@@ -1662,8 +1664,11 @@ function InvoicesTab({
   byId,
   sessions,
   pairs,
+  stops,
   onChanged,
 }: {
+  /** Clients who stopped training (0207): their empty or credit-only drafts leave the list. */
+  stops: ClientStop[];
   sessions: LiveSession[];
   /** Pairs (0224): one invoice for a couple, or split. */
   pairs: SessionPair[];
@@ -1676,8 +1681,9 @@ function InvoicesTab({
   // From the 28th it opens on next month: paid-in-advance invoices are made
   // then, so trainers get paid on time (GRIZZ, 2026-11-29).
   const [month, setMonth] = useState(() => (new Date().getDate() >= 28 ? shiftMonth(monthStart(new Date()), 1) : monthStart(new Date())));
-  const [rows, setRows] = useState<SessionInvoice[]>([]);
+  const [allRows, setRows] = useState<SessionInvoice[]>([]);
   const [open, setOpen] = useState<SessionInvoice | null>(null);
+  const [showStopped, setShowStopped] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const loadMonth = useCallback(async () => {
@@ -1741,12 +1747,15 @@ function InvoicesTab({
     refresh();
   };
 
+  const stopped = (inv: SessionInvoice) => isStoppedDraft(inv, stops, sessions);
+  const rows = allRows.filter((r) => !stopped(r));
+  const stoppedRows = [...drafts.filter((d) => d.month !== month && !isEmptyDraft(d)), ...allRows].filter(stopped);
   const currency = rows[0]?.currency ?? "ZAR";
   const total = rows.reduce((t, r) => t + Number(r.total), 0);
   const paid = rows.filter((r) => r.status === "paid").reduce((t, r) => t + Number(r.total), 0);
   // A couple on one invoice: "Dave & Sharde".
   const name = (inv: SessionInvoice) => invoiceTitle(inv, (inv.client_id ? byId[inv.client_id]?.name : inv.guest_name) ?? "Client");
-  const otherDrafts = drafts.filter((d) => d.month !== month && !isEmptyDraft(d));
+  const otherDrafts = drafts.filter((d) => d.month !== month && !isEmptyDraft(d) && !stopped(d));
 
   // Check, then one tap sends them all (GRIZZ, 2026-11-18: "okay, but
   // Trainer needs to check before and give the okay"). Nothing goes out by itself.
@@ -1860,6 +1869,26 @@ function InvoicesTab({
       ) : (
         <Text style={styles.helper}>Set up a client on the Clients tab first.</Text>
       )}
+      {/* Off the list, the totals and Send all, but still here to look up (GRIZZ 2026-12-28). */}
+      {stoppedRows.length ? (
+        <Pressable style={styles.outline} onPress={() => setShowStopped(!showStopped)}>
+          <Text style={styles.outlineText}>
+            🛑 Stopped training · {stoppedRows.length} not sent {showStopped ? "⌄" : "›"}
+          </Text>
+        </Pressable>
+      ) : null}
+      {showStopped
+        ? stoppedRows.map((inv) => (
+            <InvoiceRow
+              key={inv.id}
+              inv={inv}
+              name={`${name(inv)} · ${monthLabel(inv.month)}`}
+              onPress={() => setOpen(inv)}
+              onPaid={() => togglePaid(inv)}
+              paying={paying === inv.id}
+            />
+          ))
+        : null}
 
       <InvoiceModal
         invoice={open}
@@ -1962,6 +1991,10 @@ function InvoiceModal({
   const { trainer } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [showText, setShowText] = useState(false);
+  // Changing just this client's invoice (GRIZZ 2026-12-28, 0256).
+  const [changing, setChanging] = useState(false);
+  const openId = invoice?.id;
+  useEffect(() => setChanging(false), [openId]);
   // Catch-ups still owed go on the sent invoice too (GRIZZ 2026-11-30).
   const owed = useCatchUpsOwed(invoice?.trainer_id, invoice?.client_id, invoice?.client_id ? null : invoice?.guest_name);
   // Sum first and last month's rundown in the WhatsApp/email copy too (GRIZZ 2026-12-05).
@@ -1988,8 +2021,8 @@ function InvoiceModal({
     Alert.alert(
       inApp ? `Send to ${clientName}?` : `Mark ${clientName}'s invoice as sent?`,
       inApp
-        ? "They get a notification and see it in the app under My sessions. After sending it can't change; later changes go on next month's."
-        : `${clientName.split(" ")[0]} isn't in the app, so share it with WhatsApp or Email below. Marking it sent locks it; later changes go on next month's.`,
+        ? "They get a notification and see it in the app under My sessions. After sending, calendar changes go on next month's."
+        : `${clientName.split(" ")[0]} isn't in the app, so share it with WhatsApp or Email below. After that, calendar changes go on next month's.`,
       [
       { text: "Back", style: "cancel" },
       {
@@ -2005,7 +2038,7 @@ function InvoiceModal({
   // Already sent it on WhatsApp or email: lock it as sent, no notification
   // (GRIZZ 2026-12-07: "it hasn't allowed me to mark it as sent", 0252).
   const markSent = () =>
-    Alert.alert(`Mark ${clientName}'s invoice as sent?`, "For when you've already sent it yourself on WhatsApp or email. No notification goes out. Marking it sent locks it; later changes go on next month's.", [
+    Alert.alert(`Mark ${clientName}'s invoice as sent?`, "For when you've already sent it yourself on WhatsApp or email. No notification goes out. After that, calendar changes go on next month's.", [
       { text: "Back", style: "cancel" },
       { text: "Mark as sent", onPress: () => act("marked", () => supabase.rpc("mark_session_invoice_sent", { p_id: invoice.id }), "Marked as sent.") },
     ]);
@@ -2033,7 +2066,8 @@ function InvoiceModal({
     onPairChanged();
     Alert.alert(
       "Done ✅",
-      one ? `${a} and ${b} are on one invoice now, each session still listed with its own price.` : `${a} and ${b} each have their own draft now. Find them in the list.`
+      (one ? `${a} and ${b} are on one invoice now, each session still listed with its own price.` : `${a} and ${b} each have their own draft now. Find them in the list.`) +
+        (invoice.extras?.length ? "\n\nAmounts you added yourself stay on the invoice you added them to, so check both." : "")
     );
   };
   const payTo = eftRows(trainer?.eft_details);
@@ -2060,9 +2094,14 @@ function InvoiceModal({
   };
 
   return (
-    <Modal visible animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible animationType="slide" transparent onRequestClose={changing ? () => setChanging(false) : onClose}>
+      <KeyboardSafe>
       <View style={styles.backdrop}>
-        <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: 28 }}>
+        <ScrollView key={changing ? "change" : "invoice"} style={styles.sheet} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+          {changing ? (
+            <ChangeInvoice invoice={invoice} clientName={clientName} rundown={rundown} onChanged={onChanged} onBack={() => setChanging(false)} />
+          ) : (
+          <>
           <Text style={styles.rowTitle}>{clientName}</Text>
           {/* Buttons first, so Send is never below a long invoice (GRIZZ 2026-12-01: "not showing a sent button"). */}
           <View style={{ gap: 8, marginTop: 8, marginBottom: 14 }}>
@@ -2099,6 +2138,9 @@ function InvoiceModal({
                 ) : null}
               </>
             ) : null}
+            <Pressable style={styles.outline} onPress={() => setChanging(true)} disabled={!!busy}>
+              <Text style={styles.outlineText}>✏️ Change this invoice</Text>
+            </Pressable>
             {/* Paid but never sent still updates (GRIZZ, 2026-11-29: the amount didn't change until he flipped Paid off and on). */}
             {!invoice.sent_at ? (
               <Pressable style={styles.outline} onPress={rebuild} disabled={!!busy}>
@@ -2138,9 +2180,12 @@ function InvoiceModal({
           <Pressable style={styles.closeRow} onPress={onClose}>
             <Text style={styles.closeText}>Close</Text>
           </Pressable>
+          </>
+          )}
           <SafeBottom />
         </ScrollView>
       </View>
+      </KeyboardSafe>
     </Modal>
   );
 }

@@ -61,8 +61,8 @@ export default function SessionInvoiceView({ invoice, who }: { invoice: SessionI
       <Text style={styles.bigLabel}>{sum.total < 0 ? "In credit" : invoice.status === "paid" ? "Paid" : "Total due"}</Text>
 
       <View style={styles.sum}>
-        {sumRows(sum, invoice.month, invoice.currency).map((r) => (
-          <Row key={r.label} label={r.label} value={r.value} credit={r.credit} />
+        {sumRows(sum, invoice.month, invoice.currency).map((r, i) => (
+          <Row key={`${i}-${r.label}`} label={r.label} value={r.value} credit={r.credit} />
         ))}
         <View style={styles.sumLine} />
         <Row label={sum.total < 0 ? "In credit" : "Total"} value={sessionMoney(Math.abs(sum.total), invoice.currency)} strong />
@@ -155,7 +155,7 @@ export default function SessionInvoiceView({ invoice, who }: { invoice: SessionI
                       ) : null}
                     </View>
                     <Text style={[styles.amount, l.role === "diary" && styles.amountNone]}>
-                      {l.role === "diary" ? (l.kind === "booked" ? "" : "–") : sessionMoney(l.amount, invoice.currency)}
+                      {l.role === "diary" ? (l.off ? "Taken off" : l.kind === "booked" ? "" : "–") : sessionMoney(l.amount, invoice.currency)}
                     </Text>
                   </View>
                 );
