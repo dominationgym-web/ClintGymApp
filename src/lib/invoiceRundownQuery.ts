@@ -5,7 +5,7 @@ import { rundownMonth } from "@/lib/invoiceRundown";
 import { shiftMonth } from "@/lib/liveSessions";
 
 const COLUMNS =
-  "id, trainer_id, client_id, guest_name, starts_at, minutes, status, cancelled_by, charge, makeup_for, makeup_session_id, away_id, note";
+  "id, trainer_id, client_id, guest_name, starts_at, minutes, status, cancelled_by, charge, makeup_for, makeup_session_id, away_id, note, off_to";
 
 export type Rundown = { month: string; sessions: LiveSession[]; catchUps: LiveSession[]; names: Record<string, string> };
 

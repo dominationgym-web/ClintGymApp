@@ -552,7 +552,7 @@ export function invoiceText(inv: SessionInvoice, clientName: string, coachName: 
   const people = invoicePeople(inv.lines);
   const row = (l: InvoiceLine) => {
     const what = kindDetail(l.kind, l.notice_hours, { catchUp: l.catch_up, catchUpBooked: l.catch_up_booked });
-    const amount = l.role === "diary" ? "no charge" : sessionMoney(l.amount, inv.currency);
+    const amount = l.off && l.role === "diary" ? "taken off" : l.role === "diary" ? "no charge" : sessionMoney(l.amount, inv.currency);
     const note = jointNote(l, inv.currency);
     const credit = note ? ` (${note})` : "";
     return `${MARK[l.kind] ?? "▫️"} ${dayLabel(l.at)}, ${clockLabel(l.at)} · ${what}${credit} · ${amount}`;
@@ -582,7 +582,7 @@ export function invoiceText(inv: SessionInvoice, clientName: string, coachName: 
     }`;
   const sumLines = opts.sum?.length
     ? [...opts.sum.map((r) => `${r.label} · ${r.value}`), due]
-    : [...(counts ? [counts, ""] : []), `Sessions: ${sessionMoney(inv.charged, inv.currency)}`, ...(inv.credited ? [`Credits: -${money(inv.credited, inv.currency)}`] : []), due];
+    : [...(counts ? [counts, ""] : []), `Sessions: ${sessionMoney(inv.charged, inv.currency)}`, ...(inv.credited ? [`Credits: -${money(inv.credited, inv.currency)}`] : []), ...(inv.extras ?? []).map((e) => `${e.label}: ${e.amount < 0 ? "-" : ""}${money(Math.abs(e.amount), inv.currency)}`), due];
   return [
     b(`INVOICE · ${monthLabel(inv.month)}`),
     `From: ${coachName}`,

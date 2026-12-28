@@ -19,6 +19,7 @@ import ContractEditor from "@/components/sessions/ContractEditor";
 import CalendarImportModal from "@/components/sessions/CalendarImportModal";
 import { onGuideOpen, takeGuideOpen } from "@/lib/setupGuide";
 import SessionInvoiceView from "@/components/sessions/SessionInvoiceView";
+import ChangeInvoice from "@/components/sessions/ChangeInvoice";
 import { invoiceSum, rundownRows, sumRows } from "@/lib/invoiceRundown";
 import { useInvoiceRundown } from "@/lib/invoiceRundownQuery";
 import SessionTimeChips from "@/components/sessions/SessionTimeChips";
@@ -1962,6 +1963,10 @@ function InvoiceModal({
   const { trainer } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [showText, setShowText] = useState(false);
+  // Changing just this client's invoice (GRIZZ 2026-12-28, 0256).
+  const [changing, setChanging] = useState(false);
+  const openId = invoice?.id;
+  useEffect(() => setChanging(false), [openId]);
   // Catch-ups still owed go on the sent invoice too (GRIZZ 2026-11-30).
   const owed = useCatchUpsOwed(invoice?.trainer_id, invoice?.client_id, invoice?.client_id ? null : invoice?.guest_name);
   // Sum first and last month's rundown in the WhatsApp/email copy too (GRIZZ 2026-12-05).
@@ -1988,8 +1993,8 @@ function InvoiceModal({
     Alert.alert(
       inApp ? `Send to ${clientName}?` : `Mark ${clientName}'s invoice as sent?`,
       inApp
-        ? "They get a notification and see it in the app under My sessions. After sending it can't change; later changes go on next month's."
-        : `${clientName.split(" ")[0]} isn't in the app, so share it with WhatsApp or Email below. Marking it sent locks it; later changes go on next month's.`,
+        ? "They get a notification and see it in the app under My sessions. After sending, calendar changes go on next month's."
+        : `${clientName.split(" ")[0]} isn't in the app, so share it with WhatsApp or Email below. After that, calendar changes go on next month's.`,
       [
       { text: "Back", style: "cancel" },
       {
@@ -2005,7 +2010,7 @@ function InvoiceModal({
   // Already sent it on WhatsApp or email: lock it as sent, no notification
   // (GRIZZ 2026-12-07: "it hasn't allowed me to mark it as sent", 0252).
   const markSent = () =>
-    Alert.alert(`Mark ${clientName}'s invoice as sent?`, "For when you've already sent it yourself on WhatsApp or email. No notification goes out. Marking it sent locks it; later changes go on next month's.", [
+    Alert.alert(`Mark ${clientName}'s invoice as sent?`, "For when you've already sent it yourself on WhatsApp or email. No notification goes out. After that, calendar changes go on next month's.", [
       { text: "Back", style: "cancel" },
       { text: "Mark as sent", onPress: () => act("marked", () => supabase.rpc("mark_session_invoice_sent", { p_id: invoice.id }), "Marked as sent.") },
     ]);
@@ -2033,7 +2038,8 @@ function InvoiceModal({
     onPairChanged();
     Alert.alert(
       "Done ✅",
-      one ? `${a} and ${b} are on one invoice now, each session still listed with its own price.` : `${a} and ${b} each have their own draft now. Find them in the list.`
+      (one ? `${a} and ${b} are on one invoice now, each session still listed with its own price.` : `${a} and ${b} each have their own draft now. Find them in the list.`) +
+        (invoice.extras?.length ? "\n\nAmounts you added yourself stay on the invoice you added them to, so check both." : "")
     );
   };
   const payTo = eftRows(trainer?.eft_details);
@@ -2060,9 +2066,14 @@ function InvoiceModal({
   };
 
   return (
-    <Modal visible animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible animationType="slide" transparent onRequestClose={changing ? () => setChanging(false) : onClose}>
+      <KeyboardSafe>
       <View style={styles.backdrop}>
-        <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: 28 }}>
+        <ScrollView key={changing ? "change" : "invoice"} style={styles.sheet} contentContainerStyle={{ paddingBottom: 28 }} keyboardShouldPersistTaps="handled">
+          {changing ? (
+            <ChangeInvoice invoice={invoice} clientName={clientName} rundown={rundown} onChanged={onChanged} onBack={() => setChanging(false)} />
+          ) : (
+          <>
           <Text style={styles.rowTitle}>{clientName}</Text>
           {/* Buttons first, so Send is never below a long invoice (GRIZZ 2026-12-01: "not showing a sent button"). */}
           <View style={{ gap: 8, marginTop: 8, marginBottom: 14 }}>
@@ -2099,6 +2110,9 @@ function InvoiceModal({
                 ) : null}
               </>
             ) : null}
+            <Pressable style={styles.outline} onPress={() => setChanging(true)} disabled={!!busy}>
+              <Text style={styles.outlineText}>✏️ Change this invoice</Text>
+            </Pressable>
             {/* Paid but never sent still updates (GRIZZ, 2026-11-29: the amount didn't change until he flipped Paid off and on). */}
             {!invoice.sent_at ? (
               <Pressable style={styles.outline} onPress={rebuild} disabled={!!busy}>
@@ -2138,9 +2152,12 @@ function InvoiceModal({
           <Pressable style={styles.closeRow} onPress={onClose}>
             <Text style={styles.closeText}>Close</Text>
           </Pressable>
+          </>
+          )}
           <SafeBottom />
         </ScrollView>
       </View>
+      </KeyboardSafe>
     </Modal>
   );
 }

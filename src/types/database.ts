@@ -1342,6 +1342,8 @@ export type LiveSession = {
   credit_invoice_id: string | null;
   /** What it's billed so far (0222). */
   billed?: number | null;
+  /** Taken off its invoice by hand: billed this instead, never credited later (0256). */
+  off_to?: number | null;
   /** What it's worth after the joint-session rules (0222): what the invoice charges for it. */
   due?: number | null;
   created_at: string;
@@ -1437,7 +1439,12 @@ export type InvoiceLine = {
   with?: string | null;
   /** For a credit or extra: what the earlier invoice billed. */
   billed?: number | null;
+  /** Taken off this invoice by hand (0256), and what it was before. */
+  off?: boolean;
+  was?: number;
 };
+/** The trainer's own amount on one invoice (0256): below 0 takes off, above adds. */
+export type InvoiceExtra = { id: string; label: string; amount: number };
 export type SessionInvoice = {
   id: string;
   trainer_id: string;
@@ -1459,6 +1466,8 @@ export type SessionInvoice = {
   paid_at: string | null;
   /** Coach holidays and the client's away times, this month and last (0245). */
   away?: InvoiceAway[];
+  /** The trainer's own amounts, counted in the total (0256). */
+  extras?: InvoiceExtra[];
   created_at: string;
   updated_at: string;
 };
@@ -2003,6 +2012,8 @@ export interface Database {
       end_session_pair: { Args: { p_id: string }; Returns: SessionPair };
       send_session_invoice: { Args: { p_id: string }; Returns: SessionInvoice };
       mark_session_invoice_sent: { Args: { p_id: string }; Returns: SessionInvoice };
+      set_sessions_off_invoice: { Args: { p_view: string; p_sessions: string[]; p_off: boolean }; Returns: SessionInvoice };
+      set_invoice_extras: { Args: { p_id: string; p_extras: InvoiceExtra[] }; Returns: SessionInvoice };
       set_session_invoice_paid: { Args: { p_id: string; p_paid: boolean }; Returns: SessionInvoice };
       send_trainer_problem_message: { Args: { p_problem: string; p_body: string }; Returns: TrainerProblemMessage };
       set_trainer_problem_status: { Args: { p_problem: string; p_status: TrainerProblemStatus }; Returns: undefined };

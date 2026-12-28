@@ -44,7 +44,7 @@ export type RundownRow = {
 
 type Session = Pick<
   LiveSession,
-  "id" | "client_id" | "guest_name" | "starts_at" | "minutes" | "status" | "cancelled_by" | "charge" | "makeup_for" | "makeup_session_id" | "away_id" | "note"
+  "id" | "client_id" | "guest_name" | "starts_at" | "minutes" | "status" | "cancelled_by" | "charge" | "makeup_for" | "makeup_session_id" | "away_id" | "note" | "off_to"
 >;
 
 /**
@@ -81,6 +81,8 @@ export function rundownRows(
     // On this invoice: money back, or owed on top (charged now, never billed before).
     const added = extra ?? lineById.get(`${s.id}-charge`);
     const amount = credit ? Number(credit.amount) : added ? Number(added.amount) : null;
+    // Taken off the invoice that charged it, by hand (0256): not credited again here.
+    const off = s.off_to != null;
     const base = { key: s.id, days: shortDay(s.starts_at), who: whoOf(s), at: s.starts_at, amount };
 
     if (s.status === "done" || s.status === "booked") {
@@ -89,23 +91,23 @@ export function rundownRows(
         ...base,
         tone: s.makeup_for ? "teal" : "plain",
         text: s.makeup_for ? "🔁 Catch-up session (free)" : trained ? "✅ Trained" : "📅 Booked",
-        after: s.status === "booked" && over && opts.who === "trainer" ? "not marked yet" : null,
-        trained: trained && !s.makeup_for && amount === null,
+        after: off ? "taken off the invoice" : s.status === "booked" && over && opts.who === "trainer" ? "not marked yet" : null,
+        trained: trained && !s.makeup_for && amount === null && !off,
       });
       continue;
     }
 
     // Missed: why, then what happened after.
     const day = dayKey(s.starts_at);
-    const off = s.cancelled_by === "trainer" ? coachOff.find((a) => day >= a.from && day <= a.until) : undefined;
+    const dayOff = s.cancelled_by === "trainer" ? coachOff.find((a) => day >= a.from && day <= a.until) : undefined;
     let tone: RundownRow["tone"];
     let text: string;
     if (isAway(s)) {
       tone = "amber";
       text = (s.note ?? "").startsWith("On hold") ? "🚫 On hold, not paid" : `✈️ ${you === "You" ? "You were" : "Client"} away`;
-    } else if (off) {
+    } else if (dayOff) {
       tone = "purple";
-      text = off.name ? `🌴 ${off.name}, coach off` : "🌴 Coach on holiday";
+      text = dayOff.name ? `🌴 ${dayOff.name}, coach off` : "🌴 Coach on holiday";
     } else if (s.cancelled_by === "trainer") {
       tone = "blue";
       text = "🔵 Coach cancelled";
@@ -124,7 +126,9 @@ export function rundownRows(
     }
 
     let after: string | null;
-    if (s.charge === "makeup") {
+    if (off) {
+      after = "already taken off";
+    } else if (s.charge === "makeup") {
       const c = s.makeup_session_id ? catchUpById.get(s.makeup_session_id) : undefined;
       if (!s.makeup_session_id) after = "🔁 catch-up still to do";
       else if (!c) after = "🔁 catch-up booked";
@@ -163,11 +167,13 @@ export type InvoiceSum = {
   /** Money back for earlier sessions. */
   credits: { count: number; amount: number; allFrom: string | null };
   catchUps: number;
+  /** The trainer's own amounts on this invoice (0256). */
+  extras: { label: string; amount: number }[];
   total: number;
 };
 
 /** The simple sum: sessions booked, less credits, plus anything added, catch-ups free. */
-export function invoiceSum(inv: Pick<SessionInvoice, "lines" | "month" | "total">, catchUpsOwed: number): InvoiceSum {
+export function invoiceSum(inv: Pick<SessionInvoice, "lines" | "month" | "total" | "extras">, catchUpsOwed: number): InvoiceSum {
   const money = (n: number) => Math.round(n * 100) / 100;
   const booked = inv.lines.filter((l) => l.role === "charge" && inInvoiceMonth(l, inv.month));
   const added = inv.lines.filter((l) => (l.role === "charge" && !inInvoiceMonth(l, inv.month)) || l.role === "extra");
@@ -183,6 +189,7 @@ export function invoiceSum(inv: Pick<SessionInvoice, "lines" | "month" | "total"
       allFrom: months.length === 1 ? monthLabel(`${months[0]}-01`).split(" ")[0] : null,
     },
     catchUps: catchUpsOwed,
+    extras: (inv.extras ?? []).map((e) => ({ label: e.label, amount: Number(e.amount) })),
     total: Number(inv.total),
   };
 }
@@ -202,6 +209,12 @@ export function sumRows(sum: InvoiceSum, month: string, currency: SessionInvoice
       label: `− ${plural(sum.credits.count, "credit")}${sum.credits.allFrom ? ` from ${sum.credits.allFrom}` : ""}`,
       value: `− ${sessionMoney(sum.credits.amount, currency)}`,
       credit: true,
+    });
+  for (const e of sum.extras)
+    rows.push({
+      label: `${e.amount < 0 ? "−" : "+"} ${e.label}`,
+      value: `${e.amount < 0 ? "− " : ""}${sessionMoney(Math.abs(e.amount), currency)}`,
+      credit: e.amount < 0,
     });
   if (sum.catchUps) rows.push({ label: `+ ${plural(sum.catchUps, "catch-up")} to do (free)`, value: sessionMoney(0, currency) });
   return rows;
