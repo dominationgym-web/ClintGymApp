@@ -37,11 +37,11 @@ const RULES: Rule[] = [
   { area: "hip", why: "impact through the hip", name: JUMPS, categories: ["Plyometrics", "Speed & Agility"] },
   // Shoulder
   { area: "shoulder", why: "pressing overhead", name: /overhead press|military press|arnold|push press|jerk|thruster|clean and press|man maker|behind-the-neck|z-press|cuban|overhead squat|snatch|wall ball/, categories: ["Overhead Press"] },
-  { area: "shoulder", why: "puts the shoulder in a risky position", name: /upright row|dip|pullover|wide-grip barbell bench|bench press|floor press|decline barbell|incline barbell|wide-grip pull|behind-the-back|kettlebell windmill|turkish/ },
+  { area: "shoulder", why: "puts the shoulder in a risky position", name: /upright row|dip|pullover|wide-grip barbell bench|close-grip barbell chest|bench press|floor press|decline barbell|incline barbell|wide-grip pull|behind-the-back|kettlebell windmill|turkish/ },
   { area: "shoulder", why: "hanging from the arms overhead", name: /pull-up|chin-up|dead hang|toes-to-bar|hanging|muscle-up/ },
   // Wrist and elbow
   { area: "wrist", why: "weight on bent wrists", name: /push-up|hand plank|burpee|mountain climber|front squat|clean|snatch|jerk|handstand|bench dip|inchworm|bear crawl/ },
-  { area: "wrist", why: "strains the wrist, forearm or elbow", name: /skull crusher|lying cable triceps|jm press|tate press|overhead.*extension|close-grip bench|preacher|reverse curl|reverse-grip|zottman|wrist|plate pinch|farmer|chin-up|dip\b|battle ropes|kettlebell swing/, categories: ["Forearms & Grip"] },
+  { area: "wrist", why: "strains the wrist, forearm or elbow", name: /skull crusher|lying cable triceps|jm press|tate press|overhead.*extension|close-grip bench|close-grip barbell chest|preacher|reverse curl|reverse-grip|zottman|wrist|plate pinch|farmer|chin-up|dip\b|battle ropes|kettlebell swing/, categories: ["Forearms & Grip"] },
   // Ankle, foot and Achilles
   { area: "ankle", why: "jumping, running or landing on the ankle", name: JUMPS, categories: ["Plyometrics", "Speed & Agility"] },
   { area: "ankle", why: "loads the ankle and Achilles", name: /calf raise|calf press|tibialis|lunge|step-up|stair|hill|hiking|trail|sled push|deep squat|ankle knee-to-wall/, categories: ["Calves"] },
