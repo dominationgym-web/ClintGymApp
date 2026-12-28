@@ -28,11 +28,11 @@ const RULES: Rule[] = [
   { area: "knee", why: "jumping, running or landing hard on the knee", name: JUMPS, categories: ["Plyometrics", "Speed & Agility"] },
   { area: "knee", why: "puts a lot of strain on the knee", name: /nordic|clean|snatch|jerk|stair climber|hill climb|versaclimber/ },
   // Lower back and core
-  { area: "core", why: "heavy load on the lower back", name: /deadlift|good morning|rack pull|back squat|front squat|zercher|smith machine squat|kettlebell swing|clean|snatch|thruster|man maker|overhead squat|sled push|sled pull|farmer/ },
+  { area: "core", why: "heavy load on the lower back", name: /deadlift|weighted single-leg pickup|good morning|rack pull|back squat|front squat|zercher|smith machine squat|kettlebell swing|clean|snatch|thruster|man maker|overhead squat|sled push|sled pull|farmer/ },
   { area: "core", why: "bent-over pulling strains the lower back", name: /bent-over|barbell row|pendlay|yates|t-bar row|meadows row|gorilla row|underhand barbell row/ },
   { area: "core", why: "bends or twists the spine", name: /sit-up|v-up|toes-to-bar|russian twist|side bend|windmill|jefferson|superman|back extension|hyperextension|decline crunch|wood chopper|medicine ball slam|rotational throw/ },
   // Hip and groin
-  { area: "hip", why: "deep hip bend under load", name: /squat|lunge|leg press|step-up|good morning|deadlift|hip thrust|kettlebell swing/ },
+  { area: "hip", why: "deep hip bend under load", name: /squat|lunge|leg press|step-up|good morning|deadlift|weighted single-leg pickup|hip thrust|kettlebell swing/ },
   { area: "hip", why: "loads or stretches the groin and inner hip", name: /adduct|lateral lunge|lateral bound|cossack|sumo|straddle|frog|butterfly stretch|pigeon|split stretch|90\/90|hip airplane/, categories: ["Adductors"] },
   { area: "hip", why: "impact through the hip", name: JUMPS, categories: ["Plyometrics", "Speed & Agility"] },
   // Shoulder
@@ -41,7 +41,7 @@ const RULES: Rule[] = [
   { area: "shoulder", why: "hanging from the arms overhead", name: /pull-up|chin-up|dead hang|toes-to-bar|hanging|muscle-up/ },
   // Wrist and elbow
   { area: "wrist", why: "weight on bent wrists", name: /push-up|hand plank|burpee|mountain climber|front squat|clean|snatch|jerk|handstand|bench dip|inchworm|bear crawl/ },
-  { area: "wrist", why: "strains the wrist, forearm or elbow", name: /skull crusher|jm press|tate press|overhead.*extension|close-grip bench|preacher|reverse curl|reverse-grip|zottman|wrist|plate pinch|farmer|chin-up|dip\b|battle ropes|kettlebell swing/, categories: ["Forearms & Grip"] },
+  { area: "wrist", why: "strains the wrist, forearm or elbow", name: /skull crusher|lying cable triceps|jm press|tate press|overhead.*extension|close-grip bench|preacher|reverse curl|reverse-grip|zottman|wrist|plate pinch|farmer|chin-up|dip\b|battle ropes|kettlebell swing/, categories: ["Forearms & Grip"] },
   // Ankle, foot and Achilles
   { area: "ankle", why: "jumping, running or landing on the ankle", name: JUMPS, categories: ["Plyometrics", "Speed & Agility"] },
   { area: "ankle", why: "loads the ankle and Achilles", name: /calf raise|calf press|tibialis|lunge|step-up|stair|hill|hiking|trail|sled push|deep squat|ankle knee-to-wall/, categories: ["Calves"] },

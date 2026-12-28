@@ -43,6 +43,19 @@ export const PUSH_PULL_GUIDES: NamedGuide[] = [
     ["The safest press to learn on.", "Shoulders sore? Don't let the handles come back as far."],
   ),
   guide(
+    ["Close-Grip Machine Chest Press"],
+    "Close-grip machine press",
+    "Triceps and inner chest.",
+    [
+      "Set the seat so the handles line up with the middle of your chest.",
+      "Sit with your back on the pad and hold the close handles, palms facing each other.",
+      "Press forward until your arms are straight, elbows close to your sides.",
+      "Return slowly until you feel your chest stretch.",
+    ],
+    ["Keep your elbows in. If they flare out, it becomes a normal chest press.", "Squeeze your chest and the backs of your arms at the end."],
+    ["Usually kinder to sore shoulders than a wide grip.", "No close handles on your machine? Do a close-grip bench press or a dumbbell hex press."],
+  ),
+  guide(
     ["Incline Machine Chest Press", "Hammer Strength Incline Press"],
     "Incline machine press",
     "Upper chest, front of the shoulders and triceps.",
@@ -558,6 +571,32 @@ export const PUSH_PULL_GUIDES: NamedGuide[] = [
     ["Kind to the lower back.", "Do your weaker side first."],
   ),
   guide(
+    ["Medium-Grip Seated Cable Row"],
+    "Medium-grip seated row",
+    "Middle back, lats, back of the shoulders and biceps.",
+    [
+      "Sit with your feet on the plate and knees soft, and hold a straight bar palms down, hands just wider than your shoulders.",
+      "Sit tall with your arms straight and feel your back stretch.",
+      "Pull the bar to your stomach, squeezing your shoulder blades together.",
+      "Return slowly until your arms are straight.",
+    ],
+    ["Your body stays still. Don't rock back to move the weight.", "Pull with your elbows, not your hands."],
+    ["Lower back sore? Use a row machine with a chest pad.", "Tight hamstrings? Bend your knees more so you can sit tall."],
+  ),
+  guide(
+    ["Underhand Seated Cable Row"],
+    "Underhand seated row",
+    "Lats, middle back and biceps.",
+    [
+      "Sit with your feet on the plate and knees soft, and hold a straight bar palms up, hands about shoulder width apart.",
+      "Sit tall with your arms straight and feel your lats stretch.",
+      "Pull the bar to your lower stomach, elbows close to your sides.",
+      "Squeeze, then return slowly until your arms are straight.",
+    ],
+    ["Drive your elbows back past your body.", "Your body stays still. Don't rock back to move the weight."],
+    ["Wrists or elbows sore? Use a palms-facing handle.", "Lower back sore? Use a row machine with a chest pad."],
+  ),
+  guide(
     ["Cable Row Bar Standing Row"],
     "Standing cable row",
     "Middle back, lats and biceps.",
@@ -623,6 +662,19 @@ export const PUSH_PULL_GUIDES: NamedGuide[] = [
     ],
     ["It's a small movement. Your arms stay straight.", "Great for learning to start pull-ups with your back."],
     ["Too hard? Keep your toes on a box.", "Shoulders pinch? Stop, and do lat pulldowns instead."],
+  ),
+  guide(
+    ["Machine Lat Pulldown"],
+    "Machine lat pulldown",
+    "Lats (the wide muscles of your back) and biceps.",
+    [
+      "Set the seat and thigh pad so your legs are held down, then reach up and take the handles.",
+      "Sit tall with your chest up and pull your shoulders down away from your ears.",
+      "Pull the handles down towards your upper chest, driving your elbows to your sides.",
+      "Let them go up slowly until your arms are straight and you feel a stretch.",
+    ],
+    ["Pull with your elbows, not your hands.", "Don't lean back or swing. Pause and squeeze at the bottom."],
+    ["Load both sides the same if your machine uses plates.", "Shoulders sore? Stop just before your arms are fully straight at the top."],
   ),
   guide(
     ["Single-Arm Lat Pulldown"],

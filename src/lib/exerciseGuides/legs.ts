@@ -476,6 +476,19 @@ export const LEG_GUIDES: NamedGuide[] = [
     ["Knees or ankles sore? Do a fast squat with no jump.", "Reset between jumps if you lose your balance."],
   ),
   drill(
+    ["Single-Leg Squat Jump"],
+    "Single-leg jump",
+    "Quads, bum and calves of the working leg: power and balance.",
+    [
+      "Stand on one leg with the knee soft and the other foot off the floor.",
+      "Sit your hips back into a small single-leg squat, arms back.",
+      "Swing your arms and jump straight up off that one leg.",
+      "Land softly on the same leg with a bent knee, get your balance, then go again. Finish the set, then switch legs.",
+    ],
+    ["Keep your knee in line with your toes when you land. Don't let it fall in.", "Stop when your landings get heavy or wobbly."],
+    ["Too hard? Jump off one leg and land on two, or do normal jump squats.", "Knees or ankles sore? Do single-leg sit-to-stands from a bench with no jump."],
+  ),
+  drill(
     ["Skater Jumps"],
     "Jump",
     "Outer hips, bum and quads: side-to-side power.",
@@ -632,6 +645,32 @@ export const LEG_GUIDES: NamedGuide[] = [
     ],
     ["It's a hinge, not a squat: your hips go back, not down.", "Keep the bar close to you."],
     ["Groin tight? Take a narrower stance.", "Lower back sore? Stop higher and go lighter."],
+  ),
+  drill(
+    ["Single-Leg Pickup"],
+    "Single-leg pickup",
+    "Hamstrings and bum of the standing leg, ankle and balance.",
+    [
+      "Put a cone or small object on the floor in front of you and stand on one leg with the knee soft.",
+      "Push your hips back and reach down, letting your free leg go out behind you.",
+      "Touch the object or pick it up, keeping your back flat.",
+      "Push through your whole foot and squeeze your bum to stand up tall. Finish the set, then switch legs.",
+    ],
+    ["Move slowly. The balance is part of the exercise.", "Keep your hips level and your standing knee in line with your toes."],
+    ["Can't reach the floor with a flat back? Put the object on a step or box.", "Wobbly? Keep one hand on a wall or rail."],
+  ),
+  guide(
+    ["Weighted Single-Leg Pickup"],
+    "Weighted single-leg pickup",
+    "Hamstrings and bum of the standing leg, lower back and balance.",
+    [
+      "Put a medicine ball, dumbbell or kettlebell on the floor in front of you and stand on one leg with the knee soft.",
+      "Push your hips back and reach down with a flat back, letting your free leg go out behind you.",
+      "Take hold of the weight, brace your stomach and push through your whole foot to stand up tall.",
+      "Lower it back to the floor slowly the same way. Finish the set, then switch legs.",
+    ],
+    ["Keep the weight close to your standing leg.", "Keep your hips level. Don't let your body twist open."],
+    ["Learn it without weight first (Single-Leg Pickup).", "Can't reach the floor with a flat back? Put the weight on a step or box."],
   ),
   guide(
     ["Single-Leg Back Extension"],
