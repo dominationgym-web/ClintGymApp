@@ -30,7 +30,7 @@ import {
   type HrZoneKey,
 } from "@/lib/heartRateZones";
 import { connectStrap, lastStrap, scanForStraps, strapSupported, type FoundStrap, type ScanProblem, type StrapConnection } from "@/lib/heartRateStrap";
-import { MONITOR_BRANDS } from "@/lib/watchBroadcast";
+import { MONITOR_BRANDS, noReadingHelp } from "@/lib/watchBroadcast";
 import { setHrMini } from "@/lib/heartRateMini";
 import { enterMiniWindow, miniWindowSupported, setAutoMiniWindow } from "@/lib/miniWindow";
 import type { ClientStackParamList } from "@/navigation/types";
@@ -46,6 +46,8 @@ import { themeText, themedStyles } from "@/lib/theme";
 
 type Phase = "connect" | "scanning" | "connecting" | "live" | "resting" | "done";
 const RESTING_SECONDS = 60;
+// Connected but no heart rate for this long: say so and what to try, instead of waiting forever.
+const QUIET_MS = 10000;
 // The live speedometer is drawn to fit one screen: big phone text grows it only a little.
 const FONT_CAP = 1.15;
 
@@ -103,6 +105,8 @@ export function HeartRateSession({
   const [strap, setStrap] = useState<FoundStrap | null>(null);
   const [hr, setHr] = useState<number | null>(null);
   const [lost, setLost] = useState(false);
+  const [quiet, setQuiet] = useState(false);
+  const [blank, setBlank] = useState(false);
   const [paused, setPaused] = useState(false);
   const [tally, setTally] = useState<HrTally>(EMPTY_TALLY);
   const [restSamples, setRestSamples] = useState<number[]>([]);
@@ -115,6 +119,9 @@ export function HeartRateSession({
   const conn = useRef<StrapConnection | null>(null);
   const latest = useRef<{ bpm: number; at: number } | null>(null);
   const wasIn = useRef(false);
+  // Goes up each time we connect or leave, so an older try still under way knows to stop.
+  const run = useRef(0);
+  const waitingFrom = useRef(0);
 
   useEffect(() => {
     if (!client) return;
@@ -137,9 +144,9 @@ export function HeartRateSession({
     () => () => {
       stopScan.current();
       saveOnLeave.current();
-      conn.current?.disconnect();
+      hangUp();
     },
-    [],
+    [], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   // The trainer can use zones they've worked out but not sent yet.
@@ -153,35 +160,76 @@ export function HeartRateSession({
     latest.current = { bpm, at: Date.now() };
     setHr(bpm);
     setLost(false);
+    setQuiet(false);
+    setBlank(false);
     credit.current();
   }, []);
+
+  const hangUp = () => {
+    run.current++;
+    conn.current?.disconnect();
+    conn.current = null;
+  };
+
+  /** One try. "stale" means they left, or another try took over, while it was connecting. */
+  const open = async (s: FoundStrap): Promise<"ok" | "failed" | "stale"> => {
+    hangUp();
+    const mine = run.current;
+    const c = await connectStrap(
+      s,
+      onBeat,
+      () => {
+        if (mine !== run.current) return;
+        setLost(true);
+        // Try to get it back (out of range for a moment, or a loose strap).
+        setTimeout(() => mine === run.current && reconnect(s), 3000);
+      },
+      () => setBlank(true),
+    );
+    if (mine !== run.current) {
+      c?.disconnect();
+      return "stale";
+    }
+    if (!c) return "failed";
+    conn.current = c;
+    waitingFrom.current = Date.now();
+    setLost(false);
+    setQuiet(false);
+    setBlank(false);
+    return "ok";
+  };
 
   const connect = async (s: FoundStrap) => {
     stopScan.current();
     setStrap(s);
     setPhase("connecting");
-    const c = await connectStrap(s, onBeat, () => {
-      setLost(true);
-      // Try to get it back (out of range for a moment, or a loose strap).
-      setTimeout(() => reconnect(s), 3000);
-    });
-    if (!c) {
+    const got = await open(s);
+    if (got === "stale") return;
+    if (got === "failed") {
       setPhase("connect");
       return Alert.alert("Couldn't connect", "Make sure it's on (wet the strap pads, or turn on broadcast on the watch), keep it close and try again.");
     }
-    conn.current = c;
     setPhase(mode === "resting" ? "resting" : "live");
   };
 
+  // Keeps trying until it's back or they leave.
   const reconnect = async (s: FoundStrap) => {
-    if (!conn.current) return;
-    conn.current.disconnect();
-    const c = await connectStrap(s, onBeat, () => {
-      setLost(true);
-      setTimeout(() => reconnect(s), 3000);
-    });
-    if (c) conn.current = c;
+    setLost(true);
+    if ((await open(s)) !== "failed") return;
+    const mine = run.current;
+    setTimeout(() => mine === run.current && reconnect(s), 5000);
   };
+
+  // Connected, but nothing coming through (e.g. the WHOOP's broadcast is off).
+  useEffect(() => {
+    if (phase !== "live" && phase !== "resting") return;
+    const t = setInterval(() => {
+      if (Date.now() - Math.max(waitingFrom.current, latest.current?.at ?? 0) < QUIET_MS) return;
+      setQuiet(true);
+      setHr(null); // an old number would look live
+    }, 1000);
+    return () => clearInterval(t);
+  }, [phase]);
 
   const startScan = async () => {
     setFound([]);
@@ -270,14 +318,12 @@ export function HeartRateSession({
 
   const leave = () => {
     stopScan.current();
-    conn.current?.disconnect();
-    conn.current = null;
+    hangUp();
     onClose();
   };
 
   const finish = async () => {
-    conn.current?.disconnect();
-    conn.current = null;
+    hangUp();
     setPhase("done");
     if (!client || tally.seconds < 60 || !target) return;
     setSaving(true);
@@ -429,6 +475,16 @@ export function HeartRateSession({
     );
   }
 
+  const noReading = quiet && !lost && strap && (
+    <View style={styles.noReading}>
+      <Text maxFontSizeMultiplier={FONT_CAP} style={styles.noReadingTitle}>Connected, but no heart rate is coming through</Text>
+      <Text maxFontSizeMultiplier={FONT_CAP} style={styles.noReadingText}>{noReadingHelp(strap.name, blank)}</Text>
+      <Pressable style={styles.secondary} onPress={() => reconnect(strap)} accessibilityRole="button">
+        <Text maxFontSizeMultiplier={FONT_CAP} style={styles.secondaryText}>Connect again</Text>
+      </Pressable>
+    </View>
+  );
+
   // ---- Resting heart rate: sit still for a minute ----
   if (phase === "resting") {
     const left = RESTING_SECONDS - restSamples.length;
@@ -436,7 +492,9 @@ export function HeartRateSession({
       <View style={styles.page}>
         <KeepScreenOn />
         <View style={[styles.content, styles.center, { flex: 1 }]}>
-          {restResult == null ? (
+          {restResult == null && noReading ? (
+            noReading
+          ) : restResult == null ? (
             <>
               <Text style={styles.title}>Sit still and breathe normally</Text>
               <Text style={styles.big}>{hr ?? "–"}</Text>
@@ -541,30 +599,34 @@ export function HeartRateSession({
         </Text>
       </View>
       <View style={styles.liveMid} onLayout={(e) => setMidHeight(e.nativeEvent.layout.height)}>
-        <HeartRateGauge zones={zones} target={target} hr={hr} size={gaugeSize} />
-        <Text maxFontSizeMultiplier={FONT_CAP} style={[styles.liveHr, { color: themeText(hrColour), fontSize: Math.max(56, (84 * gaugeSize) / 330), marginTop: gaugeSize < 330 ? -6 : -24 }]}>
-          {hr ?? "–"}
-          <Text maxFontSizeMultiplier={FONT_CAP} style={styles.bpm}> bpm</Text>
-        </Text>
-        {hint == null ? (
-          <Text maxFontSizeMultiplier={FONT_CAP} style={styles.sub}>Waiting for your heart rate…</Text>
-        ) : inZone ? (
+        {noReading || (
           <>
-            <View style={styles.holdBanner}>
-              <Text maxFontSizeMultiplier={FONT_CAP} style={styles.holdText} numberOfLines={1} adjustsFontSizeToFit>HOLD THIS ZONE</Text>
-            </View>
-            <Text maxFontSizeMultiplier={FONT_CAP} style={styles.sub}>Perfect pace. Keep it right here.</Text>
-          </>
-        ) : (
-          <>
-            <View style={[styles.hintBanner, { borderColor: hrColour }]}>
-              <Text maxFontSizeMultiplier={FONT_CAP} style={[styles.hintText, { color: themeText(hrColour) }]} numberOfLines={1} adjustsFontSizeToFit>{hint.kind === "below" ? "▲ Speed up a little" : "▼ Ease off a little"}</Text>
-            </View>
-            <Text maxFontSizeMultiplier={FONT_CAP} style={styles.sub}>
-              {hint.kind === "below"
-                ? `${hint.beats} more beat${hint.beats === 1 ? "" : "s"} to reach your zone`
-                : `${hint.beats} beat${hint.beats === 1 ? "" : "s"} too high. Slow down to get back in.`}
+            <HeartRateGauge zones={zones} target={target} hr={hr} size={gaugeSize} />
+            <Text maxFontSizeMultiplier={FONT_CAP} style={[styles.liveHr, { color: themeText(hrColour), fontSize: Math.max(56, (84 * gaugeSize) / 330), marginTop: gaugeSize < 330 ? -6 : -24 }]}>
+              {hr ?? "–"}
+              <Text maxFontSizeMultiplier={FONT_CAP} style={styles.bpm}> bpm</Text>
             </Text>
+            {hint == null ? (
+              <Text maxFontSizeMultiplier={FONT_CAP} style={styles.sub}>Waiting for your heart rate…</Text>
+            ) : inZone ? (
+              <>
+                <View style={styles.holdBanner}>
+                  <Text maxFontSizeMultiplier={FONT_CAP} style={styles.holdText} numberOfLines={1} adjustsFontSizeToFit>HOLD THIS ZONE</Text>
+                </View>
+                <Text maxFontSizeMultiplier={FONT_CAP} style={styles.sub}>Perfect pace. Keep it right here.</Text>
+              </>
+            ) : (
+              <>
+                <View style={[styles.hintBanner, { borderColor: hrColour }]}>
+                  <Text maxFontSizeMultiplier={FONT_CAP} style={[styles.hintText, { color: themeText(hrColour) }]} numberOfLines={1} adjustsFontSizeToFit>{hint.kind === "below" ? "▲ Speed up a little" : "▼ Ease off a little"}</Text>
+                </View>
+                <Text maxFontSizeMultiplier={FONT_CAP} style={styles.sub}>
+                  {hint.kind === "below"
+                    ? `${hint.beats} more beat${hint.beats === 1 ? "" : "s"} to reach your zone`
+                    : `${hint.beats} beat${hint.beats === 1 ? "" : "s"} too high. Slow down to get back in.`}
+                </Text>
+              </>
+            )}
           </>
         )}
         {paused && <Text maxFontSizeMultiplier={FONT_CAP} style={styles.problem}>Paused</Text>}
@@ -615,6 +677,9 @@ const styles = themedStyles({
   sub: { color: "#94A3B8", fontSize: 15, marginTop: 6, lineHeight: 21, textAlign: "center" },
   helper: { color: "#94A3B8", fontSize: 13, marginTop: 10, lineHeight: 18 },
   problem: { color: "#F97316", fontSize: 14, fontWeight: "700", marginTop: 10, lineHeight: 20 },
+  noReading: { alignSelf: "stretch", borderRadius: 14, borderWidth: 2, borderColor: "#F97316", backgroundColor: "#1E293B", padding: 16 },
+  noReadingTitle: { color: "#F1F5F9", fontSize: 18, fontWeight: "800" },
+  noReadingText: { color: "#F1F5F9", fontSize: 15, lineHeight: 22, marginTop: 8 },
   label: { color: "#94A3B8", fontSize: 13, fontWeight: "800", letterSpacing: 0.6, marginTop: 16, marginBottom: 8 },
   brands: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   brand: { width: "48.5%", minHeight: 56, borderRadius: 12, borderWidth: 1, borderColor: "#334155", backgroundColor: "#1E293B", padding: 10, justifyContent: "center" },

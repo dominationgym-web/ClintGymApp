@@ -110,27 +110,38 @@ export type StrapConnection = { disconnect: () => void };
 
 /**
  * Connects and calls onHeartRate with each reading (about once a second).
- * onLost is called if the strap drops out (out of range, battery, taken off).
+ * onLost is called once if the strap drops out (out of range, battery, taken
+ * off) or stops its heart rate feed. onBlank is called when the monitor answers
+ * but has no heart rate in it (it can't feel a pulse).
  */
 export async function connectStrap(
   strap: FoundStrap,
   onHeartRate: (bpm: number) => void,
   onLost: () => void,
+  onBlank?: () => void,
 ): Promise<StrapConnection | null> {
   const m = loadManager();
   if (!m) return null;
   try {
     await m.stopDeviceScan().catch(() => undefined);
+    // A connection left over from last time would make this one fail.
+    if (await m.isDeviceConnected(strap.id).catch(() => false)) await m.cancelDeviceConnection(strap.id).catch(() => undefined);
     const device = await m.connectToDevice(strap.id, { timeout: 15000 });
     await device.discoverAllServicesAndCharacteristics();
     let ended = false;
-    const lost = m.onDeviceDisconnected(strap.id, () => {
-      if (!ended) onLost();
-    });
+    // Dropping out ends the feed as well, so both can report it: tell once.
+    const dropped = () => {
+      if (ended) return;
+      ended = true;
+      onLost();
+    };
+    const lost = m.onDeviceDisconnected(strap.id, dropped);
     const sub = device.monitorCharacteristicForService(HR_SERVICE, HR_MEASUREMENT, (error, ch) => {
-      if (error) return;
+      if (error) return dropped();
+      if (ended) return;
       const bpm = parseHeartRateBase64(ch?.value);
       if (bpm != null) onHeartRate(bpm);
+      else onBlank?.();
     });
     AsyncStorage.setItem(LAST_DEVICE_KEY, JSON.stringify(strap)).catch(() => undefined);
     return {
@@ -142,6 +153,8 @@ export async function connectStrap(
       },
     };
   } catch {
+    // Don't leave it half connected, or the next try fails too.
+    m.cancelDeviceConnection(strap.id).catch(() => undefined);
     return null;
   }
 }
