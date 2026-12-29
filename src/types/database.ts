@@ -1365,6 +1365,15 @@ export type ClientStop = {
   created_at: string;
   undone_at: string | null;
 };
+// A session that repeats every week (0175). ended_at: no weeks from then on.
+export type LiveRepeat = {
+  id: string;
+  trainer_id: string;
+  client_id: string | null;
+  guest_name: string | null;
+  ended_at: string | null;
+  updated_at: string;
+};
 // A 1 on 1 client away until a day (0184, GRIZZ 2026-11-02).
 export type ClientAway = {
   id: string;
@@ -1468,6 +1477,8 @@ export type SessionInvoice = {
   away?: InvoiceAway[];
   /** The trainer's own amounts, counted in the total (0256). */
   extras?: InvoiceExtra[];
+  /** They stopped training (0258): cleared (nothing to pay) or kept as it is. Not rebuilt either way. */
+  settled?: "clear" | "keep" | null;
   created_at: string;
   updated_at: string;
 };
@@ -1663,6 +1674,7 @@ export interface Database {
       };
       client_away: { Row: ClientAway; Insert: never; Update: never; Relationships: [] };
       // Clients who stopped training (0207).
+      live_repeats: { Row: LiveRepeat; Insert: never; Update: never; Relationships: [] };
       client_stops: { Row: ClientStop; Insert: never; Update: never; Relationships: [] };
       // A diary-only person's price per session (0178), and their plan (0223).
       diary_name_fees: {
@@ -1978,6 +1990,10 @@ export interface Database {
       };
       end_client_away: { Args: { p_id: string }; Returns: { back: number; taken: string[] } };
       stop_client_training: { Args: { p_client: string | null; p_guest: string | null; p_from: string }; Returns: { stop_id: string; removed: number } };
+      stop_client_and_invoices: {
+        Args: { p_client: string | null; p_guest: string | null; p_from: string; p_invoices: { id: string; how: "trained" | "clear" | "keep" }[] };
+        Returns: { stop_id: string; removed: number; invoices: { id: string; month: string; total: number; how: string }[] };
+      };
       undo_client_stop: { Args: { p_id: string }; Returns: { back: number; taken: string[] } };
       block_client: { Args: { p_client: string | null; p_guest: string | null }; Returns: ClientAway };
       set_diary_fee: { Args: { p_name: string; p_fee: number }; Returns: number };
