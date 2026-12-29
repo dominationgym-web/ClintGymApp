@@ -10,7 +10,7 @@
 -- undo_client_stop() puts all of it back.
 
 alter table public.session_invoices add column if not exists settled text;
-alter table public.session_invoices add column if not exists settled_stop uuid references public.client_stops (id) on delete set null;
+alter table public.session_invoices add column if not exists settled_stop uuid;
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'session_invoices_settled_check') then
@@ -208,8 +208,7 @@ begin
 end;
 $$;
 revoke execute on function public.live_session_ends_stop() from public, anon, authenticated;
-drop trigger if exists live_session_ends_stop on public.live_sessions;
-create trigger live_session_ends_stop
+create or replace trigger live_session_ends_stop
 after insert on public.live_sessions
 for each row when (new.status <> 'removed' and new.makeup_for is null)
 execute function public.live_session_ends_stop();
