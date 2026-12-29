@@ -24,6 +24,8 @@ function hasStopped(key: string, stops: ClientStop[], sessions: Session[]): bool
  * has sessions to pay for stays, and so does anything sent or paid.
  */
 export function isStoppedDraft(inv: SessionInvoice, stops: ClientStop[], sessions: Session[]): boolean {
+  // The trainer already said what happens to it (0258): cleared leaves the list, kept stays.
+  if (inv.status === "draft" && inv.settled === "clear" && Number(inv.total) === 0) return true;
   if (inv.status !== "draft" || Number(inv.total) > 0 || inv.lines.some((l) => l.role === "charge" || l.role === "extra")) return false;
   const people = new Set([keyOf(inv.client_id, inv.guest_key ?? inv.guest_name), ...inv.lines.map((l) => keyOf(l.client_id, l.who))]);
   return [...people].every((k) => hasStopped(k, stops, sessions));

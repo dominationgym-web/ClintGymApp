@@ -15,8 +15,9 @@ import { supabase } from "@/lib/supabase";
 import { describeTimeSince, parseIsoDate, toIsoDate, todayIso } from "@/lib/dates";
 import { renewedPlanDates } from "@/lib/planRenewal";
 import { clientGoals } from "@/lib/clientGoals";
+import StopTrainingModal from "@/components/sessions/StopTrainingModal";
 import DropSetRoundsCard from "@/components/DropSetRoundsCard";
-import type { Checkin, Client, ClientProblem, CoachMessage, Habit, WorkoutLog } from "@/types/database";
+import type { Checkin, Client, ClientProblem, CoachMessage, Habit, LiveSession, WorkoutLog } from "@/types/database";
 import TrainingLevelCard from "@/components/TrainingLevelCard";
 import { useAuth } from "@/context/AuthContext";
 import { useTrainerSide } from "@/context/TrainerSideContext";
@@ -516,10 +517,31 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             const { error } = await supabase.from("clients").update(changes).eq("id", client.id);
             if (error) return Alert.alert("Couldn't update", error.message);
             setClient((c) => (c ? { ...c, ...changes } : c));
+            if (!archived) askAboutSessions();
           },
         },
       ]
     );
+  };
+  // Archived but still on the 1 on 1 calendar: clear them there too, and
+  // settle their invoices (GRIZZ, 2026-12-29).
+  const [stopSessions, setStopSessions] = useState<LiveSession[] | null>(null);
+  const askAboutSessions = async () => {
+    if (!client) return;
+    const since = new Date(Date.now() - 62 * 86400000).toISOString();
+    const [s, i, st] = await Promise.all([
+      supabase.from("live_sessions").select("*").eq("client_id", client.id).gte("starts_at", since).order("starts_at").limit(1000),
+      supabase.from("session_invoices").select("id").eq("client_id", client.id).neq("status", "paid").neq("total", 0).limit(1),
+      supabase.from("client_stops").select("id").eq("client_id", client.id).is("undone_at", null).limit(1),
+    ]);
+    const mine = (s.data ?? []) as LiveSession[];
+    const ahead = mine.some((x) => x.status !== "removed" && new Date(x.starts_at).getTime() > Date.now());
+    if (st.data?.length || (!ahead && !i.data?.length)) return;
+    const first = client.name.split(" ")[0];
+    Alert.alert(`Clear ${first} from your 1 on 1 calendar too?`, `${first} still has ${[ahead ? "sessions coming up" : "", i.data?.length ? "an unpaid invoice" : ""].filter(Boolean).join(" and ")}.`, [
+      { text: "Leave them", style: "cancel" },
+      { text: "Yes, clear them", onPress: () => setStopSessions(mine) },
+    ]);
   };
 
   const toggleLifestyleReset = async () => {
@@ -1264,6 +1286,14 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
       </ScrollView>
 
       {wide ? null : tabBar}
+      <StopTrainingModal
+        visible={!!stopSessions}
+        who={stopSessions ? { clientId: client.id, name: client.name } : null}
+        sessions={stopSessions ?? []}
+        stop={null}
+        onClose={() => setStopSessions(null)}
+        onDone={() => setStopSessions(null)}
+      />
     </View>
   );
 }

@@ -21,6 +21,8 @@ import { onGuideOpen, takeGuideOpen } from "@/lib/setupGuide";
 import SessionInvoiceView from "@/components/sessions/SessionInvoiceView";
 import ChangeInvoice from "@/components/sessions/ChangeInvoice";
 import { isStoppedDraft } from "@/lib/stoppedInvoices";
+import { maybeStopped } from "@/lib/stoppedClients";
+import MaybeStoppedCard from "@/components/sessions/MaybeStoppedCard";
 import { invoiceSum, rundownRows, sumRows } from "@/lib/invoiceRundown";
 import { useInvoiceRundown } from "@/lib/invoiceRundownQuery";
 import SessionTimeChips from "@/components/sessions/SessionTimeChips";
@@ -92,7 +94,7 @@ import {
   shiftMonth,
 } from "@/lib/liveSessions";
 import type { TrainerStackParamList } from "@/navigation/types";
-import type { BillingCurrency, ClientAway, ClientStop, LiveSession, SessionAgreement, SessionInvoice, SessionPair, SessionPlan, SessionSettings } from "@/types/database";
+import type { BillingCurrency, ClientAway, ClientStop, LiveRepeat, LiveSession, SessionAgreement, SessionInvoice, SessionPair, SessionPlan, SessionSettings } from "@/types/database";
 import { themeBg, themeText, themedStyles } from "@/lib/theme";
 import { CatchUpTag } from "@/components/sessions/CatchUpTag";
 import { useStepBack } from "@/hooks/useStepBack";
@@ -137,6 +139,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
   // Clients who stopped training (0207) and whose Stopped sheet is open.
   const [stops, setStops] = useState<ClientStop[]>([]);
   const [stopFor, setStopFor] = useState<AwayWho | null>(null);
+  const [repeats, setRepeats] = useState<LiveRepeat[]>([]);
   // Pairs who train together (0224).
   const [pairs, setPairs] = useState<SessionPair[]>([]);
 
@@ -199,7 +202,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
     if (!trainer) return;
     const from = new Date(Math.min(new Date(`${shiftMonth(month, -1)}T00:00:00`).getTime(), Date.now() - CATCH_UP_LOOKBACK_DAYS * 86400000)).toISOString();
     const to = new Date(`${shiftMonth(month, 2)}T00:00:00`).toISOString();
-    const [s, p, a, c, ls, d, aw, st, pr] = await Promise.all([
+    const [s, p, a, c, ls, d, aw, st, pr, rp] = await Promise.all([
       supabase.from("session_settings").select("*").eq("trainer_id", trainer.id).maybeSingle(),
       supabase.from("session_plans").select("*").eq("trainer_id", trainer.id),
       supabase.from("session_agreements").select("*").eq("trainer_id", trainer.id).order("signed_at", { ascending: false }),
@@ -212,6 +215,9 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
       supabase.from("client_away").select("*").eq("trainer_id", trainer.id).is("ended_at", null).gt("until_at", new Date().toISOString()),
       supabase.from("client_stops").select("*").eq("trainer_id", trainer.id).is("undone_at", null),
       supabase.from("session_pairs").select("*").eq("trainer_id", trainer.id).is("ended_at", null).order("created_at"),
+      fetchPaged<LiveRepeat>((a, b) =>
+        supabase.from("live_repeats").select("id, trainer_id, client_id, guest_name, ended_at, updated_at").eq("trainer_id", trainer.id).order("id").range(a, b)
+      ),
     ]);
     setSettings(s.data ?? null);
     // A new trainer lands on 1 on 1 with Setup open, so they never have to
@@ -230,6 +236,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
     setAways((aw.data ?? []) as ClientAway[]);
     setStops((st.data ?? []) as ClientStop[]);
     setPairs((pr.data ?? []) as SessionPair[]);
+    setRepeats(rp.data ?? []);
     setLoading(false);
     // The home-screen calendar widget shows the same sessions (0214).
     refreshCalendarWidget();
@@ -254,6 +261,12 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
   // Cleared by the trainer for these terms: no signature needed (0191, GRIZZ 2026-11-04).
   const unsigned = plans.filter((p) => p.active && !agreementCurrent(signed[p.client_id], p) && !agreementCurrent(p.agreement_cleared, p));
   const catchUps = sessions.filter(isCatchUpOwed);
+  // Weekly times all off but their name or invoice is still here (GRIZZ, 2026-12-29).
+  const gone = maybeStopped(repeats, sessions, stops, drafts, now).flatMap((p) => {
+    if (!p.who.clientId) return [p];
+    const c = byId[p.who.clientId];
+    return c ? [{ ...p, who: { ...p.who, name: c.name } }] : [];
+  });
 
   const tabs: ScreenTab<Tab>[] = [
     { key: "todo", label: only ? "Today" : "To do", icon: "checkbox", dot: todo.length || catchUps.length ? "#F59E0B" : null },
@@ -291,6 +304,7 @@ export default function LiveSessionsScreen({ only }: { only?: Tab } = {}) {
             </Pressable>
           ) : null}
           {tab === "todo" && only === "todo" && <AwardTrainerCard />}
+          {tab !== "setup" ? <MaybeStoppedCard people={gone} quiet={!!open || !!stopFor || !!awayFor} onYes={setStopFor} /> : null}
           {/* Working on the public holidays? Asked before the invoices (GRIZZ, 2026-11-25). */}
           {(tab === "todo" || tab === "invoices") && settings ? <PublicHolidayCheck sessions={sessions} drafts={drafts} name={who} onChanged={load} startOpen={tab === "invoices"} key={tab} /> : null}
           {tab === "todo" && (
@@ -1936,7 +1950,7 @@ function InvoiceRow({
   paying: boolean;
 }) {
   const colour = inv.status === "paid" ? "#22C55E" : inv.status === "sent" ? "#F59E0B" : "#94A3B8";
-  const status = inv.status === "paid" ? "Paid" : inv.status === "sent" ? "Sent · not paid" : "Draft";
+  const status = inv.settled === "clear" && Number(inv.total) === 0 ? "Cleared: stopped training" : inv.status === "paid" ? "Paid" : inv.status === "sent" ? "Sent · not paid" : "Draft";
   const red = inv.lines.filter((l) => l.kind === "late" || l.kind === "no_show").length;
   const green = inv.lines.filter((l) => l.kind === "notice").length;
   return (
