@@ -31,6 +31,15 @@ export const MONITOR_BRANDS: MonitorBrand[] = [
     ],
   },
   {
+    key: "whoop",
+    name: "WHOOP",
+    steps: [
+      "Open the WHOOP app and go to Device Settings.",
+      "Turn on Broadcast Heart Rate. If it's already on, turn it off and on again.",
+      "Keep the WHOOP on and your phone close, then tap Find my monitor here.",
+    ],
+  },
+  {
     key: "garmin",
     name: "Garmin watch",
     steps: [
@@ -104,3 +113,13 @@ export const MONITOR_BRANDS: MonitorBrand[] = [
     ],
   },
 ];
+
+/**
+ * What to try when the monitor is connected but no heart rate comes through
+ * (GRIZZ's WHOOP, 2026-12-28). blank = it answers, but can't feel a pulse.
+ */
+export function noReadingHelp(name: string, blank: boolean): string {
+  if (blank) return "It can't feel a pulse. Make sure it's snug on your skin. For a chest strap, wet the pads.";
+  if (/whoop/i.test(name)) return "In the WHOOP app, open Device Settings and turn Broadcast Heart Rate off, then on again. Then tap Connect again.";
+  return "Watch: turn heart rate broadcast off, then on again. Strap or arm band: make sure it's snug, and wet a strap's pads. Close other apps using it, then tap Connect again.";
+}
