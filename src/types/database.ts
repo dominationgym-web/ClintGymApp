@@ -66,6 +66,8 @@ export type Trainer = {
   // client from free_use_fees_start (6 months on). Only the owner sets it.
   signup_country: string | null;
   signup_location_checked_at: string | null;
+  // 0260: they picked the country themselves because location was off, so it wasn't checked.
+  signup_country_picked?: boolean;
   free_use_from: string | null;
   // What this trainer's clients pay them a month (0106).
   client_prices?: ClientPrices | null;
@@ -508,6 +510,9 @@ export type Client = {
   reset_started_on: string | null;
   consent_accepted_at: string | null;
   privacy_policy_version: string | null;
+  // 0260: their own yes or no to details going to the AI company; null = not asked yet.
+  ai_consent?: boolean | null;
+  ai_consent_at?: string | null;
   status_flag: ClientStatusFlag;
   status_flag_note: string | null;
   status_flag_updated_at: string | null;

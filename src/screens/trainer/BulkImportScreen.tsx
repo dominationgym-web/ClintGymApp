@@ -4,6 +4,7 @@ import Pressable from "@/components/Pressable";
 import { ScrollView } from "@/components/ScrollView";
 import TextInput from "@/components/TextInput";
 import { supabase } from "@/lib/supabase";
+import { confirmAiUpload } from "@/lib/aiConsent";
 import { useAuth } from "@/context/AuthContext";
 import { todayIso } from "@/lib/dates";
 import { BRAND_GOLD } from "@/lib/brand";
@@ -65,7 +66,7 @@ export default function BulkImportScreen() {
   }, [reading, load]);
 
   const send = async (files: ImportFile[]) => {
-    if (!files.length) return;
+    if (!files.length || !(await confirmAiUpload())) return;
     setSending(true);
     const error = await sendBulk(todayIso(), files);
     setSending(false);

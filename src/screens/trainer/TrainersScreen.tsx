@@ -237,7 +237,7 @@ export default function TrainersScreen() {
               <Text style={styles.detail}>{item.email}</Text>
               {item.phone ? <Text style={styles.detail}>{item.phone}</Text> : null}
               <Text style={styles.detail}>
-                {item.signup_country ? `Applied from ${countryName(item.signup_country)}` : "Country not checked"}
+                {item.signup_country ? `${item.signup_country_picked ? "Says they're in" : "Applied from"} ${countryName(item.signup_country)}${item.signup_country_picked ? " (location was off, so not checked)" : ""}` : "Country not checked"}
                 </Text>
                 <Text style={styles.detail}>
                 {item.agreement_accepted_at

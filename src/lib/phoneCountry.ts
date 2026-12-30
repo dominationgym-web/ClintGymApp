@@ -42,28 +42,6 @@ export async function phoneCountry(): Promise<CountryCheck> {
   }
 }
 
-/** What to tell a trainer when the check didn't work. */
-export function countryCheckMessage(reason: "denied" | "off" | "failed"): { title: string; message: string } {
-  switch (reason) {
-    case "denied":
-      return {
-        title: "Location needed",
-        message:
-          "We check your country once so you're charged the right prices. Please allow location for Daily Evolution in your phone's settings, then tap Apply again.",
-      };
-    case "off":
-      return {
-        title: "Turn on location",
-        message: "Your phone's location is off. Turn it on, then tap Apply again. Only your country is saved.",
-      };
-    case "failed":
-      return {
-        title: "Couldn't find your country",
-        message: "Check you have signal or Wi-Fi with location on, then tap Apply again.",
-      };
-  }
-}
-
 /** "South Africa" for "ZA", or the code itself if the phone doesn't know the name. */
 export function countryName(code: string | null | undefined): string | null {
   if (!code) return null;

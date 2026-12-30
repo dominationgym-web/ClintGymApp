@@ -34,6 +34,7 @@ import { findSection } from "@/lib/sections";
 import DailyStartPopup from "@/components/DailyStartPopup";
 import HealthSyncOnOpen from "@/components/HealthSyncOnOpen";
 import VideoCheckInDayPopup from "@/components/VideoCheckInDayPopup";
+import AiConsentPopup from "@/components/AiConsentPopup";
 import HelpSettingsScreen from "@/screens/client/HelpSettingsScreen";
 import NotificationSettingsScreen from "@/screens/client/NotificationSettingsScreen";
 import { groupsOff, loadNotificationPrefs, type NotificationGroup } from "@/lib/notificationPrefs";
@@ -209,6 +210,7 @@ export default function ClientNavigator() {
         </View>
       </View>
       <VideoCheckInDayPopup who="client" />
+      <AiConsentPopup />
     </>
   );
 }
