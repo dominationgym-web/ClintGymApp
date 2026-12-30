@@ -29,6 +29,8 @@ type Props = {
   open: boolean;
   onToggle: () => void;
   onSave: (entries: StabilityEntry[]) => Promise<boolean>;
+  /** Takes today's sets of this exercise out again, to log them right. */
+  onUndoToday: () => void;
 };
 
 const box = (set: number, side: StabilitySide | null) => `${set}-${side ?? "both"}`;
@@ -38,7 +40,7 @@ const box = (set: number, side: StabilitySide | null) => `${set}-${side ?? "both
 // was lost (left and right separately for one-sided moves). Holds have a
 // stopwatch: Start, then Stop the moment you lose control, and the time goes
 // into the next empty box.
-export default function StabilityExerciseCard({ exercise, dose, mode, videoUrl, logs, loggedToday, open, onToggle, onSave }: Props) {
+export default function StabilityExerciseCard({ exercise, dose, mode, videoUrl, logs, loggedToday, open, onToggle, onSave, onUndoToday }: Props) {
   const sets = setsFor(dose, mode);
   const sides: (StabilitySide | null)[] = exercise.sided ? ["left", "right"] : [null];
   const order = Array.from({ length: sets }, (_, i) => i + 1).flatMap((s) => sides.map((side) => box(s, side)));
@@ -158,6 +160,11 @@ export default function StabilityExerciseCard({ exercise, dose, mode, videoUrl, 
             <Pressable style={styles.save} onPress={save} disabled={saving}>
               {saving ? <ActivityIndicator color={themeText("#0F172A")} /> : <Text style={styles.saveText}>Save</Text>}
             </Pressable>
+            {loggedToday && (
+              <Pressable style={styles.undo} onPress={onUndoToday} disabled={saving}>
+                <Text style={styles.undoText}>🗑 Made a mistake? Delete today's sets</Text>
+              </Pressable>
+            )}
           </View>
         </View>
       )}
@@ -196,5 +203,7 @@ const styles = themedStyles({
   },
   unit: { color: "#64748B", fontSize: 12, marginLeft: 4 },
   save: { backgroundColor: BRAND_GOLD, borderRadius: 10, paddingVertical: 11, alignItems: "center", marginTop: 12 },
+  undo: { paddingVertical: 10, alignItems: "center", marginTop: 4 },
+  undoText: { color: "#F87171", fontSize: 13.5, fontWeight: "700" },
   saveText: { color: "#0F172A", fontSize: 15, fontWeight: "800" },
 });

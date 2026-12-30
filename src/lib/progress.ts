@@ -104,6 +104,19 @@ export function parseTime(text: string): number | null {
   return s >= 10 ? s : null;
 }
 
+/** Seconds back to what someone types: 600 → "10", 150 → "2:30". */
+export function timeText(s: number): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  if (s >= 3600) return `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`;
+  return s % 60 ? `${Math.floor(s / 60)}:${two(s % 60)}` : String(s / 60);
+}
+
+/** One test in words, for the list of entries to fix. */
+export function cardioEntry(t: CardioTest): { title: string; detail: string } {
+  const parts = [t.distance_m != null ? `${Number(t.distance_m)} m` : "", t.calories != null ? `${Number(t.calories)} cal` : ""];
+  return { title: `${t.machine.trim()} · ${formatSeconds(t.seconds)}`, detail: parts.filter(Boolean).join(" · ") };
+}
+
 const testKey = (t: Pick<CardioTest, "machine" | "seconds">) => `${t.machine.trim().toLowerCase()}|${t.seconds}`;
 
 export type CardioChoice = { key: string; label: string; count: number };
@@ -148,6 +161,12 @@ export const BODY_MEASURES = [
 
 export type BodyMeasureKey = (typeof BODY_MEASURES)[number]["key"];
 export type BodyStat = { id: string; measured_on: string } & Partial<Record<BodyMeasureKey, number | null>>;
+
+/** One weigh-in in words, for the list of entries to fix. */
+export function bodyEntry(s: BodyStat): { title: string; detail: string } {
+  const has = BODY_MEASURES.filter((m) => s[m.key] != null).map((m) => `${m.label} ${Number(s[m.key])} ${m.unit}`);
+  return { title: has[0] ?? "Weigh-in", detail: has.slice(1).join(" · ") };
+}
 
 export function bodySeries(stats: BodyStat[], key: BodyMeasureKey): Point[] {
   const byDay = new Map<string, Point>();

@@ -13,13 +13,16 @@ import {
   BODY_MEASURES,
   CARDIO_MACHINES,
   WEIGH_IN_OPTIONS,
+  bodyEntry,
   bodySeries,
   cardioChoices,
+  cardioEntry,
   cardioSeries,
   compare,
   liftChoices,
   liftSeries,
   parseTime,
+  timeText,
   sinceMonths,
   weighInDueIn,
   type Better,
@@ -33,6 +36,8 @@ import {
 import { HABITS, compareMonths, habitSeries, habitValue, monthName, monthlyStats, type HabitKey, type MonthlyRow } from "@/lib/checkinMonthly";
 import { themeText, themedStyles } from "@/lib/theme";
 import SafeBottom from "@/components/SafeBottom";
+import OptionsSheet from "@/components/OptionsSheet";
+import { DURATION } from "@/lib/motion";
 import { mealsFollowWeight } from "@/lib/mealsFollowWeight";
 import { looksWrong } from "@/lib/weightUpdate";
 import { toast } from "@/lib/toast";
@@ -49,6 +54,9 @@ const RANGES: { label: string; months: number | null }[] = [
   { label: "1 year", months: 12 },
   { label: "All", months: null },
 ];
+
+// Entries shown at a time in the "Fix a mistake" list, so it never needs scrolling.
+const LIST_STEP = 5;
 
 export default function ProgressCard({
   clientId,
@@ -72,6 +80,12 @@ export default function ProgressCard({
   const [measure, setMeasure] = useState<"distance" | "calories">("distance");
   const [body, setBody] = useState<BodyMeasureKey>("weight_kg");
   const [adding, setAdding] = useState<"cardio" | "body" | null>(null);
+  // Fix or delete a wrong entry (GRIZZ, 2026-12-26). "all" lists the newest
+  // ones; a day lists what was logged on the dot that was held.
+  const [picking, setPicking] = useState<"all" | string | null>(null);
+  const [from, setFrom] = useState(0);
+  const [fixTest, setFixTest] = useState<CardioTest | null>(null);
+  const [fixStat, setFixStat] = useState<BodyStat | null>(null);
   const [checkins, setCheckins] = useState<MonthlyRow[]>([]);
   const [month, setMonth] = useState<string | null>(null);
   const [habit, setHabit] = useState<HabitKey>("alcoholDays");
@@ -151,6 +165,30 @@ export default function ProgressCard({
   const cmp = compare(points, better);
   const lastWeight = [...stats].reverse().find((s) => s.weight_kg != null)?.measured_on ?? null;
   const dueIn = weighInDueIn(every, lastWeight, today);
+
+  // What can be fixed on this page, newest first.
+  const entries =
+    page === "cardio"
+      ? [...tests].reverse().map((t) => ({ day: t.test_date, ...cardioEntry(t), open: () => setFixTest(t) }))
+      : page === "body"
+        ? [...stats].reverse().map((s) => ({ day: s.measured_on, ...bodyEntry(s), open: () => setFixStat(s) }))
+        : [];
+  const listed = picking === "all" ? entries : entries.filter((e) => e.day === picking);
+  const pick = (which: string) => {
+    setFrom(0);
+    // One entry that day: straight to it.
+    const thatDay = entries.filter((e) => e.day === which);
+    if (thatDay.length === 1) thatDay[0].open();
+    else setPicking(which);
+  };
+  const bodyChanged = () => {
+    load();
+    onBodySaved?.();
+    // The meals follow the new weight by themselves (GRIZZ, 2026-12-23).
+    mealsFollowWeight(clientId).then((matched) => {
+      if (matched) toast("Meal plan up to date", "The calories and food amounts match the new weight.");
+    });
+  };
 
   return (
     <View>
@@ -242,7 +280,7 @@ export default function ProgressCard({
 
       {(page !== "strength" || liftNow) && (page !== "cardio" || cardioNow) && (page !== "checkin" || monthIdx >= 0) && (
         <View style={{ marginTop: 12 }}>
-          <ProgressChart points={points} unit={unit} color={cmp?.trend === "worse" ? "#EF4444" : cmp?.trend === "better" ? "#22C55E" : BRAND_GOLD} />
+          <ProgressChart points={points} unit={unit} color={cmp?.trend === "worse" ? "#EF4444" : cmp?.trend === "better" ? "#22C55E" : BRAND_GOLD} onHold={entries.length ? (p) => pick(p.date) : undefined} />
           {cmp && points.length > 1 && (
             <>
               <View style={styles.compare}>
@@ -278,30 +316,52 @@ export default function ProgressCard({
         </Pressable>
       )}
 
-      {adding === "cardio" && (
+      {entries.length > 0 && (
+        <Pressable style={styles.fix} onPress={() => pick("all")}>
+          <Text style={styles.fixText}>✏️ Fix a mistake</Text>
+          <Text style={styles.fixHint}>or hold a dot on the graph</Text>
+        </Pressable>
+      )}
+
+      <OptionsSheet
+        title={picking ? "Which one is wrong?" : null}
+        subtitle="Tap it to fix or delete it."
+        // The form opens once this sheet is gone: iPhones can't show one over the other.
+        options={listed.slice(from, from + LIST_STEP).map((e) => ({ label: e.title, detail: [dayName(e.day, today), e.detail].filter(Boolean).join(" · "), onPress: () => setTimeout(e.open, DURATION.slow) }))}
+        more={listed.length > from + LIST_STEP ? { label: "Show older ones", onPress: () => setFrom(from + LIST_STEP) } : undefined}
+        onClose={() => setPicking(null)}
+      />
+
+      {(adding === "cardio" || fixTest) && (
         <CardioTestModal
           clientId={clientId}
-          onClose={() => setAdding(null)}
+          fixing={fixTest}
+          onClose={() => {
+            setAdding(null);
+            setFixTest(null);
+          }}
           onSaved={(key) => {
             setAdding(null);
-            setCardio(key);
+            setFixTest(null);
+            if (key) setCardio(key);
             load();
           }}
         />
       )}
-      {adding === "body" && (
+      {(adding === "body" || fixStat) && (
         <BodyStatModal
           clientId={clientId}
-          lastWeight={[...stats].reverse().find((s) => s.weight_kg != null)?.weight_kg ?? null}
-          onClose={() => setAdding(null)}
+          fixing={fixStat}
+          // Checked against the last weigh-in that isn't the one being fixed.
+          lastWeight={[...stats].reverse().find((s) => s.weight_kg != null && s.id !== fixStat?.id)?.weight_kg ?? null}
+          onClose={() => {
+            setAdding(null);
+            setFixStat(null);
+          }}
           onSaved={() => {
             setAdding(null);
-            load();
-            onBodySaved?.();
-            // The meals follow the new weight by themselves (GRIZZ, 2026-12-23).
-            mealsFollowWeight(clientId).then((matched) => {
-              if (matched) toast("Meal plan up to date", "The calories and food amounts match the new weight.");
-            });
+            setFixStat(null);
+            bodyChanged();
           }}
         />
       )}
@@ -381,19 +441,29 @@ function Box({ label, value, date }: { label: string; value: string; date: strin
   );
 }
 
-function DayChips({ day, setDay }: { day: string; setDay: (d: string) => void }) {
+const dayName = (d: string, today: string) => (d === today ? "Today" : d === addDays(today, -1) ? "Yesterday" : d);
+
+function DayChips({ day, setDay, was }: { day: string; setDay: (d: string) => void; was?: string }) {
   const today = todayIso();
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, -i));
+  // An older entry being fixed keeps its own day to pick.
+  if (was && !days.includes(was)) days.push(was);
   return (
     <View style={styles.chips}>
       {days.map((d, i) => (
         <Pressable key={d} style={[styles.smallChip, day === d && styles.chipOn]} onPress={() => setDay(d)}>
-          <Text style={[styles.chipText, day === d && styles.chipTextOn]}>{i === 0 ? "Today" : i === 1 ? "Yesterday" : d.slice(5)}</Text>
+          <Text style={[styles.chipText, day === d && styles.chipTextOn]}>{i === 0 ? "Today" : i === 1 ? "Yesterday" : i === 7 ? d : d.slice(5)}</Text>
         </Pressable>
       ))}
     </View>
   );
 }
+
+const confirmDelete = (title: string, e: { title: string; detail: string }, onDelete: () => void) =>
+  Alert.alert(title, [e.title, e.detail].filter(Boolean).join(", "), [
+    { text: "Keep it", style: "cancel" },
+    { text: "Delete", style: "destructive", onPress: onDelete },
+  ]);
 
 const num = (s: string): number | null => {
   const t = s.trim().replace(",", ".");
@@ -402,13 +472,28 @@ const num = (s: string): number | null => {
   return Number.isFinite(n) && n > 0 ? n : NaN;
 };
 
-function CardioTestModal({ clientId, onClose, onSaved }: { clientId: string; onClose: () => void; onSaved: (key: string) => void }) {
-  const [machine, setMachine] = useState(CARDIO_MACHINES[0]);
-  const [other, setOther] = useState("");
-  const [day, setDay] = useState(todayIso());
-  const [time, setTime] = useState("");
-  const [distance, setDistance] = useState("");
-  const [calories, setCalories] = useState("");
+const typed = (n: number | null | undefined) => (n == null ? "" : String(Number(n)));
+
+function CardioTestModal({
+  clientId,
+  fixing,
+  onClose,
+  onSaved,
+}: {
+  clientId: string;
+  /** The test being fixed; null logs a new one. */
+  fixing: CardioTest | null;
+  onClose: () => void;
+  /** The saved test's graph, or null when it was deleted. */
+  onSaved: (key: string | null) => void;
+}) {
+  const known = !fixing || (CARDIO_MACHINES as readonly string[]).includes(fixing.machine);
+  const [machine, setMachine] = useState<string>(!fixing ? CARDIO_MACHINES[0] : known ? fixing.machine : "Other");
+  const [other, setOther] = useState(known ? "" : fixing!.machine);
+  const [day, setDay] = useState(fixing?.test_date ?? todayIso());
+  const [time, setTime] = useState(fixing ? timeText(fixing.seconds) : "");
+  const [distance, setDistance] = useState(typed(fixing?.distance_m));
+  const [calories, setCalories] = useState(typed(fixing?.calories));
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -421,18 +506,31 @@ function CardioTestModal({ clientId, onClose, onSaved }: { clientId: string; onC
     if (Number.isNaN(d) || Number.isNaN(c)) return Alert.alert("Check this", "Distance and calories must be numbers.");
     if (d === null && c === null) return Alert.alert("Check this", "Add the distance, the calories, or both.");
     setSaving(true);
-    const { error } = await supabase.from("client_cardio_tests").insert({ client_id: clientId, test_date: day, machine: name, seconds, distance_m: d, calories: c });
+    const values = { test_date: day, machine: name, seconds, distance_m: d, calories: c };
+    const { data, error } = fixing
+      ? await supabase.from("client_cardio_tests").update(values).eq("id", fixing.id).select("id")
+      : await supabase.from("client_cardio_tests").insert({ client_id: clientId, ...values }).select("id");
     setSaving(false);
-    if (error) return Alert.alert("Couldn't save it", error.message);
+    if (error || !data?.length) return Alert.alert("Couldn't save it", error?.message ?? "Please try again.");
     onSaved(`${name.toLowerCase()}|${seconds}`);
   };
+
+  const remove = () =>
+    fixing &&
+    confirmDelete("Delete this test?", cardioEntry(fixing), async () => {
+      setSaving(true);
+      const { data, error } = await supabase.from("client_cardio_tests").delete().eq("id", fixing.id).select("id");
+      setSaving(false);
+      if (error || !data?.length) return Alert.alert("Couldn't delete it", error?.message ?? "Please try again.");
+      onSaved(null);
+    });
 
   return (
     <Modal visible animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardSafe>
         <View style={styles.backdrop}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-            <Text style={styles.sheetTitle}>Log a cardio test</Text>
+            <Text style={styles.sheetTitle}>{fixing ? "Fix this cardio test" : "Log a cardio test"}</Text>
             <Text style={styles.helper}>Do the same machine for the same time each test, so the graph compares like with like.</Text>
             <Text style={styles.label}>Machine</Text>
             <View style={styles.chips}>
@@ -446,7 +544,7 @@ function CardioTestModal({ clientId, onClose, onSaved }: { clientId: string; onC
               <TextInput style={styles.input} value={other} onChangeText={setOther} placeholder="Which machine or exercise?" placeholderTextColor="#64748B" maxLength={60} />
             )}
             <Text style={styles.label}>When?</Text>
-            <DayChips day={day} setDay={setDay} />
+            <DayChips day={day} setDay={setDay} was={fixing?.test_date} />
             <Text style={styles.label}>Time (minutes, or min:sec)</Text>
             <TextInput style={styles.input} value={time} onChangeText={setTime} placeholder="e.g. 10 or 2:30" placeholderTextColor="#64748B" keyboardType="numbers-and-punctuation" />
             <Text style={styles.label}>Distance covered (metres)</Text>
@@ -454,8 +552,13 @@ function CardioTestModal({ clientId, onClose, onSaved }: { clientId: string; onC
             <Text style={styles.label}>Calories burned</Text>
             <TextInput style={styles.input} value={calories} onChangeText={setCalories} placeholder="e.g. 150" placeholderTextColor="#64748B" keyboardType="decimal-pad" />
             <Pressable style={[styles.button, saving && { opacity: 0.5 }]} onPress={save} disabled={saving}>
-              <Text style={styles.buttonText}>Save</Text>
+              <Text style={styles.buttonText}>{fixing ? "Save the change" : "Save"}</Text>
             </Pressable>
+            {fixing && (
+              <Pressable style={styles.remove} onPress={remove} disabled={saving}>
+                <Text style={styles.removeText}>🗑 Delete this</Text>
+              </Pressable>
+            )}
             <Pressable style={styles.cancel} onPress={onClose}>
               <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
@@ -467,9 +570,24 @@ function CardioTestModal({ clientId, onClose, onSaved }: { clientId: string; onC
   );
 }
 
-function BodyStatModal({ clientId, lastWeight, onClose, onSaved }: { clientId: string; lastWeight: number | null; onClose: () => void; onSaved: () => void }) {
-  const [day, setDay] = useState(todayIso());
-  const [values, setValues] = useState<Partial<Record<BodyMeasureKey, string>>>({});
+function BodyStatModal({
+  clientId,
+  fixing,
+  lastWeight,
+  onClose,
+  onSaved,
+}: {
+  clientId: string;
+  /** The weigh-in being fixed; null adds a new one. */
+  fixing: BodyStat | null;
+  lastWeight: number | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [day, setDay] = useState(fixing?.measured_on ?? todayIso());
+  const [values, setValues] = useState<Partial<Record<BodyMeasureKey, string>>>(
+    fixing ? Object.fromEntries(BODY_MEASURES.map((m) => [m.key, typed(fixing[m.key])])) : {},
+  );
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -493,21 +611,52 @@ function BodyStatModal({ clientId, lastWeight, onClose, onSaved }: { clientId: s
 
   const store = async (row: Record<string, number>) => {
     setSaving(true);
-    const { error } = await supabase.from("client_body_stats").insert({ client_id: clientId, measured_on: day, ...row });
+    // A box emptied while fixing is taken off that weigh-in.
+    const all = Object.fromEntries(BODY_MEASURES.map((m) => [m.key, row[m.key] ?? null]));
+    const { data, error } = fixing
+      ? await supabase.from("client_body_stats").update({ measured_on: day, ...all }).eq("id", fixing.id).select("id")
+      : await supabase.from("client_body_stats").insert({ client_id: clientId, measured_on: day, ...row }).select("id");
+    if (error || !data?.length) {
+      setSaving(false);
+      return Alert.alert("Couldn't save it", error?.message ?? "Please try again.");
+    }
+    await backToLatestWeight();
     setSaving(false);
-    if (error) return Alert.alert("Couldn't save it", error.message);
     onSaved();
   };
+
+  // The wrong weight may be on their details and meals already: go back to the
+  // latest right one (0255).
+  const backToLatestWeight = async () => {
+    if (fixing?.weight_kg == null) return;
+    const { data, error } = await supabase.rpc("follow_latest_weight", { p_client: clientId });
+    if (error) Alert.alert("Check the weight", "It's changed here, but the calories may still use the old weight. Add the right weight to update them.");
+    else if (data == null) Alert.alert("Add the right weight", "The calories still use the weight that was taken out. Add the right one and they update by themselves.");
+  };
+
+  const remove = () =>
+    fixing &&
+    confirmDelete("Delete this weigh-in?", bodyEntry(fixing), async () => {
+      setSaving(true);
+      const { data, error } = await supabase.from("client_body_stats").delete().eq("id", fixing.id).select("id");
+      if (error || !data?.length) {
+        setSaving(false);
+        return Alert.alert("Couldn't delete it", error?.message ?? "Please try again.");
+      }
+      await backToLatestWeight();
+      setSaving(false);
+      onSaved();
+    });
 
   return (
     <Modal visible animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardSafe>
         <View style={styles.backdrop}>
           <ScrollView style={styles.sheet} contentContainerStyle={{ paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
-            <Text style={styles.sheetTitle}>Weight and measurements</Text>
+            <Text style={styles.sheetTitle}>{fixing ? "Fix this weigh-in" : "Weight and measurements"}</Text>
             <Text style={styles.helper}>Weigh in the same way each time: first thing in the morning, after the toilet, before eating. Leave out anything you didn't measure.</Text>
             <Text style={styles.label}>When?</Text>
-            <DayChips day={day} setDay={setDay} />
+            <DayChips day={day} setDay={setDay} was={fixing?.measured_on} />
             <View style={styles.grid}>
               {BODY_MEASURES.map((m) => (
                 <View key={m.key} style={styles.gridCell}>
@@ -525,8 +674,13 @@ function BodyStatModal({ clientId, lastWeight, onClose, onSaved }: { clientId: s
               ))}
             </View>
             <Pressable style={[styles.button, saving && { opacity: 0.5 }]} onPress={save} disabled={saving}>
-              <Text style={styles.buttonText}>Save</Text>
+              <Text style={styles.buttonText}>{fixing ? "Save the change" : "Save"}</Text>
             </Pressable>
+            {fixing && (
+              <Pressable style={styles.remove} onPress={remove} disabled={saving}>
+                <Text style={styles.removeText}>🗑 Delete this</Text>
+              </Pressable>
+            )}
             <Pressable style={styles.cancel} onPress={onClose}>
               <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
@@ -572,6 +726,11 @@ const styles = themedStyles({
   down: { color: "#EF4444" },
   button: { backgroundColor: BRAND_GOLD, borderRadius: 10, paddingVertical: 12, alignItems: "center", marginTop: 12 },
   buttonText: { color: "#0B1426", fontWeight: "700", fontSize: 15 },
+  fix: { alignItems: "center", paddingVertical: 10, marginTop: 4 },
+  fixText: { color: BRAND_GOLD, fontWeight: "700", fontSize: 14 },
+  fixHint: { color: "#94A3B8", fontSize: 12, marginTop: 2 },
+  remove: { borderRadius: 10, borderWidth: 1.5, borderColor: "#EF4444", paddingVertical: 11, alignItems: "center", marginTop: 10 },
+  removeText: { color: "#F87171", fontWeight: "800", fontSize: 15 },
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.6)" },
   sheet: { flexGrow: 0, maxHeight: "92%", backgroundColor: "#1E293B", borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 20 },
   sheetTitle: { color: "#fff", fontWeight: "700", fontSize: 18 },

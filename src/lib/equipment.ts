@@ -163,6 +163,7 @@ export function exerciseNeeds(name: string): Need[][] {
   if (isBand && n.includes("barbell")) needs.push(["barbell"]);
 
   if (/pull-up|chin-up|hanging|toes-to-bar|dead hang/.test(n) && !n.includes("pullover")) needs.push(["pullup_bar"]);
+  if (n === "weighted single-leg pickup") needs.push(["dumbbells", "kettlebells", "other:ball"]);
   if (n.includes("inverted row")) needs.push(["pullup_bar", "barbell", "multi_station"]);
   if (/stability ball|wall ball/.test(n)) needs.push(["other:ball"]);
 

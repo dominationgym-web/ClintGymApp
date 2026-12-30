@@ -81,4 +81,9 @@ describe("equipmentSummary and equipmentList", () => {
     expect(equipmentList([item("bands"), { type: "nope", id: "x" }, null, "x"])).toHaveLength(1);
     expect(equipmentList(undefined)).toEqual([]);
   });
+
+  it("needs a weight at home for the weighted single-leg pickup, but not the plain one", () => {
+    expect(exerciseNeeds("Weighted Single-Leg Pickup")).toEqual([["dumbbells", "kettlebells", "other:ball"]]);
+    expect(exerciseNeeds("Single-Leg Pickup")).toEqual([]);
+  });
 });
