@@ -41,8 +41,7 @@ end;
 $$;
 revoke execute on function public.guard_ai_consent() from public, anon, authenticated;
 
-drop trigger if exists clients_guard_ai_consent on public.clients;
-create trigger clients_guard_ai_consent
+create or replace trigger clients_guard_ai_consent
   before insert or update on public.clients
   for each row execute function public.guard_ai_consent();
 
@@ -64,7 +63,6 @@ end;
 $$;
 revoke execute on function public.guard_country_picked() from public, anon, authenticated;
 
-drop trigger if exists trainers_guard_country_picked on public.trainers;
-create trigger trainers_guard_country_picked
+create or replace trigger trainers_guard_country_picked
   before update on public.trainers
   for each row execute function public.guard_country_picked();
