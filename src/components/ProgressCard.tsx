@@ -22,6 +22,7 @@ import {
   liftChoices,
   liftSeries,
   parseTime,
+  testKey,
   timeText,
   sinceMonths,
   weighInDueIn,
@@ -181,6 +182,12 @@ export default function ProgressCard({
     if (thatDay.length === 1) thatDay[0].open();
     else setPicking(which);
   };
+  const holdMachine = (key: string) => {
+    setCardio(key);
+    const same = tests.filter((t) => testKey(t) === key);
+    if (same.length === 1) setFixTest(same[0]);
+    else pick("all");
+  };
   const bodyChanged = () => {
     load();
     onBodySaved?.();
@@ -221,7 +228,14 @@ export default function ProgressCard({
 
       {page === "cardio" && (
         <>
-          <Chips items={cardios} on={cardioNow} onPick={setCardio} empty="No cardio tests yet. Log one to start the graph, e.g. Assault bike for 10 minutes." />
+          <Chips
+            items={cardios}
+            on={cardioNow}
+            onPick={setCardio}
+            // Hold the machine itself to fix its tests (GRIZZ, 2026-12-30: "bike erg" had to be SkiErg).
+            onHold={holdMachine}
+            empty="No cardio tests yet. Log one to start the graph, e.g. Assault bike for 10 minutes."
+          />
           {cardioNow && (
             <View style={[styles.chips, { marginTop: 6 }]}>
               {(["distance", "calories"] as const).map((m) => (
@@ -319,7 +333,7 @@ export default function ProgressCard({
       {entries.length > 0 && (
         <Pressable style={styles.fix} onPress={() => pick("all")}>
           <Text style={styles.fixText}>✏️ Fix a mistake</Text>
-          <Text style={styles.fixHint}>or hold a dot on the graph</Text>
+          <Text style={styles.fixHint}>{page === "cardio" ? "or hold the machine's name or a dot on the graph" : "or hold a dot on the graph"}</Text>
         </Pressable>
       )}
 
@@ -418,12 +432,24 @@ function CheckinMonth({
   );
 }
 
-function Chips({ items, on, onPick, empty }: { items: { key: string; label: string }[]; on: string | null; onPick: (k: string) => void; empty: string }) {
+function Chips({
+  items,
+  on,
+  onPick,
+  onHold,
+  empty,
+}: {
+  items: { key: string; label: string }[];
+  on: string | null;
+  onPick: (k: string) => void;
+  onHold?: (k: string) => void;
+  empty: string;
+}) {
   if (!items.length) return <Text style={styles.empty}>{empty}</Text>;
   return (
     <View style={[styles.chips, { marginTop: 10 }]}>
       {items.map((i) => (
-        <Pressable key={i.key} style={[styles.chip, on === i.key && styles.chipOn]} onPress={() => onPick(i.key)}>
+        <Pressable key={i.key} style={[styles.chip, on === i.key && styles.chipOn]} onPress={() => onPick(i.key)} onLongPress={onHold ? () => onHold(i.key) : undefined}>
           <Text style={[styles.chipText, on === i.key && styles.chipTextOn]}>{i.label}</Text>
         </Pressable>
       ))}

@@ -117,7 +117,7 @@ export function cardioEntry(t: CardioTest): { title: string; detail: string } {
   return { title: `${t.machine.trim()} · ${formatSeconds(t.seconds)}`, detail: parts.filter(Boolean).join(" · ") };
 }
 
-const testKey = (t: Pick<CardioTest, "machine" | "seconds">) => `${t.machine.trim().toLowerCase()}|${t.seconds}`;
+export const testKey = (t: Pick<CardioTest, "machine" | "seconds">) => `${t.machine.trim().toLowerCase()}|${t.seconds}`;
 
 export type CardioChoice = { key: string; label: string; count: number };
 
