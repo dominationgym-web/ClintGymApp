@@ -297,6 +297,12 @@ export type ClientCardioTest = {
   seconds: number;
   distance_m: number | null;
   calories: number | null;
+  /** Average over the test (0261), from a monitor or typed. */
+  avg_heart_rate: number | null;
+  /** The app's clock ran the whole test. */
+  timed_live: boolean;
+  /** The distance was put in after the 30 seconds were up. */
+  put_in_late: boolean;
   logged_by: string;
   created_at: string;
 };

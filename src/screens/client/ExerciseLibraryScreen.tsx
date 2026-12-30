@@ -101,6 +101,7 @@ import { applyRecoveryAdjustment } from "@/lib/recovery";
 import { BRAND_GOLD } from "@/lib/brand";
 import KeyboardSafe from "@/components/KeyboardSafe";
 import FoldSection from "@/components/FoldSection";
+import FitnessTest, { runningFitnessTest } from "@/components/FitnessTest";
 import TodayPlanRows from "@/components/TodayPlanRows";
 import WorkoutSwapRow from "@/components/WorkoutSwapRow";
 import { useFormVideoUpload } from "@/components/useFormVideoUpload";
@@ -420,6 +421,11 @@ export default function ExerciseLibraryScreen() {
   const showReference = !program || live;
   // What's open on the Today view (GRIZZ, 2026-10-18: "they must click on the program for it to open").
   const part = hold ? null : (openPart ?? null);
+  // The app closed during a fitness test: back to it, the clock is still running.
+  const testClientId = client?.id;
+  useEffect(() => {
+    if (testClientId) runningFitnessTest(testClientId).then((t) => t && setOpenPart("fitness"));
+  }, [testClientId]);
   const togglePart = (key: string) => setOpenPart(part === key ? null : key);
   const mainSupersets = supersetGroups(todaysWorkout);
   const extraSupersets = (block: CalendarDayWorkout) => supersetGroups([...block.exercises].sort((a, b) => a.sort_order - b.sort_order));
@@ -1493,6 +1499,12 @@ export default function ExerciseLibraryScreen() {
                 onCatchUp={setChosenDay}
                 refreshKey={refresh}
               />
+            )}
+            {/* Timed by the app, by the client or by the trainer in a live session (GRIZZ, 2026-12-30). */}
+            {client && !hold && (
+              <FoldSection icon="⏱" title="Fitness test" hint="Pick a machine and a time, push Start" open={part === "fitness"} onToggle={() => togglePart("fitness")}>
+                <FitnessTest clientId={client.id} onDone={() => setOpenPart(null)} />
+              </FoldSection>
             )}
             {client && !live && (
               <FoldSection icon="🏃" title="Other exercise" hint="Log a walk, run, ride or hike" open={part === "other"} onToggle={() => togglePart("other")}>
