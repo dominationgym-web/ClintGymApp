@@ -298,6 +298,45 @@ export const SHOULDER_ARM_GUIDES: NamedGuide[] = [
 
   // ---------------------------------------------------------------- Biceps
   guide(
+    ["Between-the-Legs EZ-Bar Cable Curl"],
+    "Between-the-legs EZ-bar curl",
+    "Biceps, especially when they're stretched.",
+    [
+      "Clip an EZ bar to a low cable. Stand with your back to the machine, the cable coming forward between your legs.",
+      "Hold the angled parts with your palms up and take a step or two forward, feet wide enough to clear the cable.",
+      "Curl the bar up towards your shoulders and squeeze.",
+      "Lower slowly until your arms are straight.",
+    ],
+    ["Keep your elbows by your sides and your body still.", "Stand tall. Don't lean forward to help the weight up."],
+    ["Wrists sore? The EZ bar is the kindest of the bars. Try the single-arm version if it still hurts.", "Lower back sore? Step closer and go lighter."],
+  ),
+  guide(
+    ["Between-the-Legs Straight-Bar Cable Curl"],
+    "Between-the-legs straight-bar curl",
+    "Biceps, especially when they're stretched.",
+    [
+      "Clip a straight bar to a low cable. Stand with your back to the machine, the cable coming forward between your legs.",
+      "Hold the bar palms up, hands about shoulder width apart, and take a step or two forward, feet wide enough to clear the cable.",
+      "Curl the bar up towards your shoulders and squeeze.",
+      "Lower slowly until your arms are straight.",
+    ],
+    ["Keep your elbows by your sides and your body still.", "Stand tall. Don't lean forward to help the weight up."],
+    ["Wrists sore? Use the EZ bar instead.", "Lower back sore? Step closer and go lighter."],
+  ),
+  guide(
+    ["Between-the-Legs Single-Arm Cable Curl"],
+    "Between-the-legs single-arm curl",
+    "Biceps, one arm at a time.",
+    [
+      "Clip a single handle to a low cable. Stand with your back to the machine, the cable coming forward between your legs.",
+      "Hold the handle in one hand, palm up, and take a step or two forward, feet wide enough to clear the cable.",
+      "Curl the handle up towards your shoulder and squeeze.",
+      "Lower slowly until your arm is straight. Finish the set, then switch arms.",
+    ],
+    ["Keep your elbows by your sides and your body still.", "Stand tall. Don't lean forward to help the weight up."],
+    ["Do your weaker arm first.", "Unsteady? Rest your free hand on your hip or thigh."],
+  ),
+  guide(
     ["Dumbbell Incline Hammer Curl"],
     "Incline hammer curl",
     "Biceps (long head), brachialis and forearms.",
@@ -416,6 +455,32 @@ export const SHOULDER_ARM_GUIDES: NamedGuide[] = [
   ),
 
   // ---------------------------------------------------------------- Triceps
+  guide(
+    ["EZ-Bar Cable Pushdown"],
+    "EZ-bar pushdown",
+    "Triceps.",
+    [
+      "Clip an EZ bar to a high cable and hold the angled parts, palms down, hands about shoulder width apart.",
+      "Stand tall with your elbows tucked in at your sides.",
+      "Push the bar down until your arms are straight and squeeze.",
+      "Let it come up slowly until your forearms are just past level with the floor.",
+    ],
+    ["Your elbows stay still. Only your forearms move.", "Don't lean your body weight over the bar."],
+    ["The angled grip is kinder to sore wrists than a straight bar.", "Elbows sore? Use a rope and a lighter weight."],
+  ),
+  guide(
+    ["Lying Cable Triceps Extension"],
+    "Lying cable triceps extension",
+    "Triceps, especially when they're stretched.",
+    [
+      "Put a bench in front of a low cable, lie back with your head at the cable end and hold the bar or rope.",
+      "Hold it over your chest with straight arms, upper arms tipped slightly back towards the cable.",
+      "Bend only your elbows and lower your hands slowly towards your forehead or just behind it.",
+      "Straighten your arms again and squeeze.",
+    ],
+    ["Keep your upper arms still and your elbows pointing up, not out to the sides.", "The cable pulls the whole way, so go slowly both ways."],
+    ["Elbows sore? Use a rope, go lighter, and don't lower as far.", "Get someone to hand you the bar if it's hard to reach."],
+  ),
   guide(
     ["JM Press", "Barbell JM Press", "EZ Bar JM Press"],
     "JM press",
