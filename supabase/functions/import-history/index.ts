@@ -667,10 +667,12 @@ Deno.serve(async (req) => {
   if (files.reduce((n, f) => n + f.data!.length, 0) > MAX_TOTAL_BASE64) return json(400, { error: "too_big" });
   if (files.some((f) => !contentFor({ ...f, data: "" }))) return json(400, { error: "bad_type" });
 
-  const { data: client } = await admin.from("clients").select("id, name, trainer_id").eq("id", client_id).maybeSingle();
+  const { data: client } = await admin.from("clients").select("id, name, trainer_id, ai_consent").eq("id", client_id).maybeSingle();
   if (!client) return json(404, { error: "Not found" });
   const byClient = me === client.id;
   if (!byClient && client.trainer_id !== me) return json(403, { error: "Not your client" });
+  // The client's own yes (0260). Without it nothing goes to the AI.
+  if (client.ai_consent !== true) return json(403, { error: "no_ai_consent" });
 
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json(503, { error: "no_key" });

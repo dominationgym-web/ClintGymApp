@@ -100,6 +100,8 @@ export default function ClientDailySummaryCard({ clientId, clientName }: { clien
                 ? "AI is writing today's summary…"
                 : result.byAi
                   ? `Written by AI${result.at ? ` at ${new Date(result.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}. Check it against what you know.`
+                  : result.noConsent
+                    ? `Worked out by the app's rules (${firstName} hasn't said yes to AI).`
                   : result.noKey
                     ? "Worked out by the app's rules (the AI writer isn't switched on yet)."
                     : "Worked out by the app's rules."}

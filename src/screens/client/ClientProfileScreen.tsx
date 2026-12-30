@@ -18,6 +18,7 @@ import ClientAvatar from "@/components/ClientAvatar";
 import ProgressPhotosSection from "@/components/ProgressPhotosSection";
 import HomeEquipmentCard from "@/components/HomeEquipmentCard";
 import DeleteAccountButton from "@/components/DeleteAccountButton";
+import PrivacySettings from "@/components/PrivacySettings";
 import ChangePasswordButton from "@/components/ChangePasswordButton";
 import TrainerLogo from "@/components/TrainerLogo";
 import TrainerPaymentDetails from "@/components/TrainerPaymentDetails";
@@ -342,6 +343,7 @@ export default function ClientProfileScreen() {
 
       <FoldSection icon="⚙️" title="Account" open={openFold === "account"} onToggle={() => fold("account")}>
         <ChangePasswordButton />
+        <PrivacySettings />
         <Pressable style={styles.logoutButton} onPress={signOut}>
           <Text style={styles.logoutText}>Log out</Text>
         </Pressable>

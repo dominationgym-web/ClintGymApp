@@ -3,8 +3,8 @@
 // data with no imports, so the site script can load it straight from Node.
 // Bump the version when the wording changes: signups record which one they
 // agreed to.
-export const PRIVACY_POLICY_VERSION = "2026-10-26";
-export const PRIVACY_POLICY_LAST_UPDATED = "18 October 2026";
+export const PRIVACY_POLICY_VERSION = "2026-12-30";
+export const PRIVACY_POLICY_LAST_UPDATED = "30 December 2026";
 
 export const PRIVACY_CONTACT_EMAIL = "dominationgym@gmail.com";
 
@@ -32,12 +32,12 @@ export const PRIVACY_POLICY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: "5. Health-related information",
     body:
-      "Sleep, alcohol use, your cycle log, and any distress, pain, or health notes are \"special personal information\" under POPIA, which is only processed because you give explicit, informed consent at signup. Workouts, sleep and steps read from Apple Health or Health Connect are only used to show them to you and your trainer; they are never used for advertising or shared with anyone else, and you can unlink your watch any time. You can withdraw consent any time by telling your trainer, though they may no longer be able to coach you effectively without it.",
+      "Sleep, alcohol use, your cycle log, and any distress, pain, or health notes are \"special personal information\" under POPIA, which is only processed because you give explicit, informed consent at signup. Workouts, sleep and steps read from Apple Health or Health Connect are only used to show them to you and your trainer; they are never used for advertising. They are not shared with anyone else, unless you agree to AI help (section 6), in which case your sleep, steps and workouts are part of what is sent. You can unlink your watch any time. You can withdraw consent any time by telling your trainer, though they may no longer be able to coach you effectively without it.",
   },
   {
     heading: "6. Where it's stored",
     body:
-      "With the app's hosting provider, Supabase, on servers in Ireland (EU) - meaning your information leaves South Africa to a jurisdiction with its own data protection framework (GDPR). Supabase only stores it for the app and doesn't use it for its own purposes. Notifications are delivered through Expo, Google and Apple's notification services.",
+      "With the app's hosting provider, Supabase, on servers in Ireland (EU) - meaning your information leaves South Africa to a jurisdiction with its own data protection framework (GDPR). Supabase only stores it for the app and doesn't use it for its own purposes. Notifications are delivered through Expo, Google and Apple's notification services.\n\nAI help, only if you agree: some features use Claude, an AI service from Anthropic, a company in the United States. If you say yes, the app sends Anthropic your first name, your last 7 days of check-ins, training, sleep, steps, pain, injuries and notes (to write your trainer a daily summary), your food likes and dislikes (to adjust your meal plan), and any screenshots or files you or your trainer send in from another app (to read your training history). You can say no and still use the app, and change your choice any time under Profile > Account.\n\nYour trainer can also send a file with several clients' history, or screenshots of their calendar, to be read the same way. These can include your name, session times and past training, and your trainer must have your agreement first.",
   },
   {
     heading: "7. How long it's kept",
@@ -47,11 +47,11 @@ export const PRIVACY_POLICY_SECTIONS: { heading: string; body: string }[] = [
   {
     heading: "8. Who else sees it",
     body:
-      "Your trainer. Progress photos only while you have photo sharing switched on, and your cycle log is never shown to your trainer. Other trainers on the app never see your information. The app operator only accesses it when needed to run, fix or secure the app, and Supabase stores it. Your information is never sold or shared for marketing.",
+      "Your trainer. Progress photos only while you have photo sharing switched on, and your cycle log is never shown to your trainer. Other trainers on the app never see your information. The app operator only accesses it when needed to run, fix or secure the app, and Supabase stores it. Anthropic receives the information in section 6 only if you agree to AI help, or your trainer sends in a file with your agreement. Your information is never sold or shared for marketing.",
   },
   {
-    heading: "9. No automated decisions",
-    body: "Nothing in this app makes automated decisions about you - your trainer reviews everything personally.",
+    heading: "9. Automatic suggestions",
+    body: "The app works out some things by itself, such as suggested weights, calorie targets and meals that follow your weight, and warnings when an exercise may not suit an injury. These are suggestions to support your coaching, not medical advice. Your trainer can see and change them, and you can ask your trainer to look at any of them.",
   },
   {
     heading: "10. Your rights",

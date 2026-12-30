@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Modal, Platform, Text, View } from "react-native";
+import { confirmAiUpload } from "@/lib/aiConsent";
 import Pressable from "@/components/Pressable";
 import TextInput from "@/components/TextInput";
 import KeyboardSafe from "@/components/KeyboardSafe";
@@ -81,7 +82,7 @@ export default function CalendarImportModal({
   };
 
   const send = async (files: ImportFile[]) => {
-    if (!files.length) return;
+    if (!files.length || !(await confirmAiUpload())) return;
     setBusy("Reading your calendar… this can take a minute.");
     const res = await readScreenshots(files, today);
     setBusy(null);

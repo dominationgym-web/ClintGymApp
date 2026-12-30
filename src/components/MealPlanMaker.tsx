@@ -1300,7 +1300,7 @@ export default function MealPlanMaker({
       )
         Alert.alert(
           "Made with the app's own reading",
-          "The AI couldn't be reached, so the app used its own reading of what they pick.",
+          "The AI couldn't be used (no signal, or the client hasn't said yes to AI), so the app used its own reading of what they pick.",
         );
     } finally {
       setAdapting(false);

@@ -17,6 +17,7 @@ import PasswordInput from "@/components/PasswordInput";
 import CountryPicker from "@/components/CountryPicker";
 import PrivacyPolicyContent, { PRIVACY_POLICY_VERSION } from "@/screens/auth/PrivacyPolicyContent";
 import { themeText, themedStyles } from "@/lib/theme";
+import { AI_CONSENT_FOOTNOTE, AI_CONSENT_TICK } from "@/lib/aiConsent";
 import type * as ImagePicker from "expo-image-picker";
 import AwardProfileFields from "@/components/award/AwardProfileFields";
 import type { GoalDirection } from "@/lib/award";
@@ -61,6 +62,8 @@ export default function SignupScreen({ navigation }: Props) {
   const [pkg, setPkg] = useState<PackageType>("training_only");
   const [trainingPlace, setTrainingPlace] = useState<"gym" | "home">("gym");
   const [consented, setConsented] = useState(false);
+  // Optional, and never ticked for them (0260).
+  const [aiConsent, setAiConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [policyVisible, setPolicyVisible] = useState(false);
   const [trainerCode, setTrainerCode] = useState("");
@@ -235,6 +238,7 @@ export default function SignupScreen({ navigation }: Props) {
         training_place: trainingPlace,
         consent_accepted_at: new Date().toISOString(),
         privacy_policy_version: PRIVACY_POLICY_VERSION,
+        ai_consent: aiConsent,
       })
     );
 
@@ -356,6 +360,19 @@ export default function SignupScreen({ navigation }: Props) {
           processed by {trainer ? trainer.display_name : "my trainer"} in line with the privacy policy, per
           POPIA.
         </Text>
+      </Pressable>
+
+      <Pressable
+        style={styles.planRow}
+        onPress={() => setAiConsent((c) => !c)}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: aiConsent }}
+      >
+        <View style={[styles.checkbox, aiConsent && styles.checkboxChecked]} />
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.consentText, { flex: 0 }]}>{AI_CONSENT_TICK}</Text>
+          <Text style={styles.packageDescription}>{AI_CONSENT_FOOTNOTE}</Text>
+        </View>
       </Pressable>
 
       <Modal visible={policyVisible} animationType="slide" onRequestClose={() => setPolicyVisible(false)}>

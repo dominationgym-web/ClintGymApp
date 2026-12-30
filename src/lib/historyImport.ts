@@ -21,6 +21,7 @@ export type ClientImport = {
 
 const ERRORS: Record<string, string> = {
   no_key: "The AI reader isn't switched on yet. The app owner needs to add the Claude key first.",
+  no_ai_consent: "The client needs to say yes to AI first: their Profile › Account › Let AI help my coach.",
   too_many: "Send up to 10 screenshots or files at a time.",
   too_big: "That's too much in one go. Try fewer screenshots or a smaller file.",
   bad_type: "Only screenshots, PDFs and CSV or text files can be read. Save Excel files as CSV first.",

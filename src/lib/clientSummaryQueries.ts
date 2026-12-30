@@ -81,7 +81,7 @@ export async function loadWeekFacts(clientId: string, today: string): Promise<We
   return weekFacts(inputs, today);
 }
 
-export type SummaryResult = { summary: DailySummary; byAi: boolean; at: string | null; noKey?: boolean };
+export type SummaryResult = { summary: DailySummary; byAi: boolean; at: string | null; noKey?: boolean; noConsent?: boolean };
 
 /** Claude's summary for today when it can be had, else the app's rule-based one. */
 export async function loadDailySummary(clientId: string, today: string, facts: WeekFacts, force = false): Promise<SummaryResult> {
@@ -92,14 +92,14 @@ export async function loadDailySummary(clientId: string, today: string, facts: W
   });
   const row = (data as { summary?: ClientDailySummary } | null)?.summary;
   if (error || !row) {
-    let noKey = false;
+    let code: string | null = null;
     try {
       const ctx = (error as { context?: Response } | null)?.context;
-      noKey = !!ctx && (await ctx.clone().json())?.error === "no_key";
+      code = ctx ? ((await ctx.clone().json())?.error ?? null) : null;
     } catch {
       // Not a JSON answer: treat as any other failure.
     }
-    return { summary: rules, byAi: false, at: null, noKey };
+    return { summary: rules, byAi: false, at: null, noKey: code === "no_key", noConsent: code === "no_ai_consent" };
   }
   return {
     summary: { energy: row.energy as DailySummary["energy"], summary: row.summary, suggestions: row.suggestions ?? [] },

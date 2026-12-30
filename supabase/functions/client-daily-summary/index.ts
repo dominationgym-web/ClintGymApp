@@ -82,8 +82,10 @@ Deno.serve(async (req) => {
     return json(400, { error: "Bad request" });
   }
 
-  const { data: client } = await admin.from("clients").select("id, name, trainer_id").eq("id", client_id).maybeSingle();
+  const { data: client } = await admin.from("clients").select("id, name, trainer_id, ai_consent").eq("id", client_id).maybeSingle();
   if (!client || client.trainer_id !== userData.user.id) return json(403, { error: "Not your client" });
+  // The client's own yes (0260). Without it nothing goes to the AI.
+  if (client.ai_consent !== true) return json(403, { error: "no_ai_consent" });
 
   const factsText = JSON.stringify(facts);
   const { data: saved } = await admin
