@@ -126,7 +126,7 @@ export function cardioEntry(t: CardioTest): { title: string; detail: string } {
 /** A heart rate that can be saved (the same limits as the database). NaN is not. */
 export const heartRateOk = (bpm: number) => bpm >= 30 && bpm <= 240;
 
-const testKey = (t: Pick<CardioTest, "machine" | "seconds">) => `${t.machine.trim().toLowerCase()}|${t.seconds}`;
+export const testKey = (t: Pick<CardioTest, "machine" | "seconds">) => `${t.machine.trim().toLowerCase()}|${t.seconds}`;
 
 export type CardioChoice = { key: string; label: string; count: number };
 
