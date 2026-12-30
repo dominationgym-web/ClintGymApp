@@ -18,6 +18,7 @@ import {
   cardioChoices,
   cardioEntry,
   cardioSeries,
+  heartRateOk,
   compare,
   liftChoices,
   liftSeries,
@@ -29,6 +30,7 @@ import {
   type Better,
   type BodyMeasureKey,
   type BodyStat,
+  type CardioMeasure,
   type CardioTest,
   type LiftLog,
   type Point,
@@ -36,6 +38,7 @@ import {
 } from "@/lib/progress";
 import { HABITS, compareMonths, habitSeries, habitValue, monthName, monthlyStats, type HabitKey, type MonthlyRow } from "@/lib/checkinMonthly";
 import { themeText, themedStyles } from "@/lib/theme";
+import FitnessTest from "@/components/FitnessTest";
 import SafeBottom from "@/components/SafeBottom";
 import OptionsSheet from "@/components/OptionsSheet";
 import { DURATION } from "@/lib/motion";
@@ -78,7 +81,8 @@ export default function ProgressCard({
   const [every, setEvery] = useState<WeighInEvery | null>(null);
   const [lift, setLift] = useState<string | null>(null);
   const [cardio, setCardio] = useState<string | null>(null);
-  const [measure, setMeasure] = useState<"distance" | "calories">("distance");
+  const [measure, setMeasure] = useState<CardioMeasure>("distance");
+  const [testing, setTesting] = useState(false);
   const [body, setBody] = useState<BodyMeasureKey>("weight_kg");
   const [adding, setAdding] = useState<"cardio" | "body" | null>(null);
   // Fix or delete a wrong entry (GRIZZ, 2026-12-26). "all" lists the newest
@@ -143,6 +147,9 @@ export default function ProgressCard({
 
   const months = monthlyStats(checkins, [...stats].reverse().find((s) => s.weight_kg != null)?.weight_kg ?? null);
   const monthIdx = months.length ? Math.max(0, month ? months.findIndex((m) => m.month === month) : months.length - 1) : -1;
+  // Heart rate only shows for tests that have one.
+  const hasHeart = !!cardioNow && cardioSeries(tests, cardioNow, "heart").length > 0;
+  const shownMeasure: CardioMeasure = measure === "heart" && !hasHeart ? "distance" : measure;
   let points: Point[] = [];
   let unit = "";
   let better: Better = "up";
@@ -151,8 +158,10 @@ export default function ProgressCard({
     points = s.points;
     unit = s.unit;
   } else if (page === "cardio" && cardioNow) {
-    points = cardioSeries(tests, cardioNow, measure);
-    unit = measure === "distance" ? "m" : "cal";
+    points = cardioSeries(tests, cardioNow, shownMeasure);
+    unit = shownMeasure === "distance" ? "m" : shownMeasure === "calories" ? "cal" : "bpm";
+    // A lower heart rate is only fitter at the same distance, so it's not marked good or bad.
+    if (shownMeasure === "heart") better = null;
   } else if (page === "body") {
     points = bodySeries(stats, body);
     unit = BODY_MEASURES.find((m) => m.key === body)!.unit;
@@ -234,13 +243,13 @@ export default function ProgressCard({
             onPick={setCardio}
             // Hold the machine itself to fix its tests (GRIZZ, 2026-12-30: "bike erg" had to be SkiErg).
             onHold={holdMachine}
-            empty="No cardio tests yet. Log one to start the graph, e.g. Assault bike for 10 minutes."
+            empty="No cardio tests yet. Start one to begin the graph, e.g. Assault bike for 10 minutes."
           />
           {cardioNow && (
             <View style={[styles.chips, { marginTop: 6 }]}>
-              {(["distance", "calories"] as const).map((m) => (
-                <Pressable key={m} style={[styles.smallChip, measure === m && styles.chipOn]} onPress={() => setMeasure(m)}>
-                  <Text style={[styles.chipText, measure === m && styles.chipTextOn]}>{m === "distance" ? "Distance" : "Calories"}</Text>
+              {(hasHeart ? (["distance", "calories", "heart"] as const) : (["distance", "calories"] as const)).map((m) => (
+                <Pressable key={m} style={[styles.smallChip, shownMeasure === m && styles.chipOn]} onPress={() => setMeasure(m)}>
+                  <Text style={[styles.chipText, shownMeasure === m && styles.chipTextOn]}>{m === "distance" ? "Distance" : m === "calories" ? "Calories" : "Heart rate"}</Text>
                 </Pressable>
               ))}
             </View>
@@ -319,9 +328,28 @@ export default function ProgressCard({
         </View>
       )}
 
+      {/* Timed in the app first (GRIZZ, 2026-12-30), so nobody rests off the clock. */}
+      {page === "cardio" &&
+        (testing ? (
+          <View style={{ marginTop: 14 }}>
+            <FitnessTest
+              clientId={clientId}
+              onSaved={(key, m) => {
+                setCardio(key);
+                setMeasure(m);
+                load();
+              }}
+              onDone={() => setTesting(false)}
+            />
+          </View>
+        ) : (
+          <Pressable style={styles.button} onPress={() => setTesting(true)}>
+            <Text style={styles.buttonText}>⏱ Do a fitness test now</Text>
+          </Pressable>
+        ))}
       {page === "cardio" && (
-        <Pressable style={styles.button} onPress={() => setAdding("cardio")}>
-          <Text style={styles.buttonText}>+ Log a cardio test</Text>
+        <Pressable style={styles.fix} onPress={() => setAdding("cardio")}>
+          <Text style={styles.fixText}>+ Log a test you've already done</Text>
         </Pressable>
       )}
       {page === "body" && (
@@ -520,6 +548,7 @@ function CardioTestModal({
   const [time, setTime] = useState(fixing ? timeText(fixing.seconds) : "");
   const [distance, setDistance] = useState(typed(fixing?.distance_m));
   const [calories, setCalories] = useState(typed(fixing?.calories));
+  const [heart, setHeart] = useState(typed(fixing?.avg_heart_rate));
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -531,8 +560,10 @@ function CardioTestModal({
     if (!seconds) return Alert.alert("Check this", "Type the time, e.g. 10 for 10 minutes or 2:30.");
     if (Number.isNaN(d) || Number.isNaN(c)) return Alert.alert("Check this", "Distance and calories must be numbers.");
     if (d === null && c === null) return Alert.alert("Check this", "Add the distance, the calories, or both.");
+    const h = num(heart);
+    if (h !== null && !heartRateOk(h)) return Alert.alert("Check this", "The average heart rate must be a number between 30 and 240.");
     setSaving(true);
-    const values = { test_date: day, machine: name, seconds, distance_m: d, calories: c };
+    const values = { test_date: day, machine: name, seconds, distance_m: d, calories: c, avg_heart_rate: h === null ? null : Math.round(h) };
     const { data, error } = fixing
       ? await supabase.from("client_cardio_tests").update(values).eq("id", fixing.id).select("id")
       : await supabase.from("client_cardio_tests").insert({ client_id: clientId, ...values }).select("id");
@@ -577,6 +608,8 @@ function CardioTestModal({
             <TextInput style={styles.input} value={distance} onChangeText={setDistance} placeholder="e.g. 3200" placeholderTextColor="#64748B" keyboardType="decimal-pad" />
             <Text style={styles.label}>Calories burned</Text>
             <TextInput style={styles.input} value={calories} onChangeText={setCalories} placeholder="e.g. 150" placeholderTextColor="#64748B" keyboardType="decimal-pad" />
+            <Text style={styles.label}>Average heart rate (if you have it)</Text>
+            <TextInput style={styles.input} value={heart} onChangeText={setHeart} placeholder="e.g. 145" placeholderTextColor="#64748B" keyboardType="number-pad" />
             <Pressable style={[styles.button, saving && { opacity: 0.5 }]} onPress={save} disabled={saving}>
               <Text style={styles.buttonText}>{fixing ? "Save the change" : "Save"}</Text>
             </Pressable>

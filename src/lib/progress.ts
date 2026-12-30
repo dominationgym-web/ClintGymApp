@@ -85,7 +85,8 @@ export function liftSeries(logs: LiftLog[], key: string): { points: Point[]; uni
 
 export const CARDIO_MACHINES = ["Assault bike", "SkiErg", "Rower", "Bike erg", "Treadmill", "Run", "Stairs"];
 
-export type CardioTest = { id: string; test_date: string; machine: string; seconds: number; distance_m: number | null; calories: number | null };
+export type CardioTest = { id: string; test_date: string; machine: string; seconds: number; distance_m: number | null; calories: number | null; avg_heart_rate?: number | null; timed_live?: boolean; put_in_late?: boolean };
+export type CardioMeasure = "distance" | "calories" | "heart";
 
 export function formatSeconds(s: number): string {
   const m = Math.floor(s / 60);
@@ -113,9 +114,17 @@ export function timeText(s: number): string {
 
 /** One test in words, for the list of entries to fix. */
 export function cardioEntry(t: CardioTest): { title: string; detail: string } {
-  const parts = [t.distance_m != null ? `${Number(t.distance_m)} m` : "", t.calories != null ? `${Number(t.calories)} cal` : ""];
+  const parts = [
+    t.distance_m != null ? `${Number(t.distance_m)} m` : "",
+    t.calories != null ? `${Number(t.calories)} cal` : "",
+    t.avg_heart_rate != null ? `❤️ ${t.avg_heart_rate}` : "",
+    t.timed_live ? (t.put_in_late ? "⏱ timed, put in late" : "⏱ timed") : "",
+  ];
   return { title: `${t.machine.trim()} · ${formatSeconds(t.seconds)}`, detail: parts.filter(Boolean).join(" · ") };
 }
+
+/** A heart rate that can be saved (the same limits as the database). NaN is not. */
+export const heartRateOk = (bpm: number) => bpm >= 30 && bpm <= 240;
 
 export const testKey = (t: Pick<CardioTest, "machine" | "seconds">) => `${t.machine.trim().toLowerCase()}|${t.seconds}`;
 
@@ -133,11 +142,11 @@ export function cardioChoices(tests: CardioTest[]): CardioChoice[] {
   return [...map.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
-export function cardioSeries(tests: CardioTest[], key: string, measure: "distance" | "calories"): Point[] {
+export function cardioSeries(tests: CardioTest[], key: string, measure: CardioMeasure): Point[] {
   const byDay = new Map<string, Point>();
   for (const t of tests) {
     if (testKey(t) !== key) continue;
-    const v = measure === "distance" ? t.distance_m : t.calories;
+    const v = measure === "distance" ? t.distance_m : measure === "calories" ? t.calories : t.avg_heart_rate;
     if (v === null || v === undefined) continue;
     const prev = byDay.get(t.test_date);
     if (!prev || v > prev.value) byDay.set(t.test_date, { date: t.test_date, value: Number(v) });

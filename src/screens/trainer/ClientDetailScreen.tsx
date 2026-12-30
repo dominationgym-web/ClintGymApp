@@ -46,6 +46,7 @@ import RecoveryCoachCard from "@/components/RecoveryCoachCard";
 import OtherActivityCard from "@/components/OtherActivityCard";
 import HistoryImportCard from "@/components/HistoryImportCard";
 import ProgressCard from "@/components/ProgressCard";
+import FitnessTest from "@/components/FitnessTest";
 import WeighInPicker from "@/components/WeighInPicker";
 import type { WeighInEvery } from "@/lib/progress";
 import TrainerTrainingLog from "@/components/TrainerTrainingLog";
@@ -1166,6 +1167,9 @@ export default function ClientDetailScreen({ route, navigation }: Props) {
             {/* GRIZZ, 2026-11-25: personal heart rate zones, worked out and sent from here (0237). */}
             <TrainingSection title="Heart rate zones" open={trainingOpen === "hrzones"} onToggle={() => toggleTraining("hrzones")}>
               <HrZonesTrainerCard client={client} trainerId={trainer?.id} />
+            </TrainingSection>
+            <TrainingSection title="Fitness test" open={trainingOpen === "fitness"} onToggle={() => toggleTraining("fitness")}>
+              <FitnessTest clientId={client.id} onDone={() => setTrainingOpen("progress")} />
             </TrainingSection>
             <TrainingSection title="Other exercise" open={trainingOpen === "other"} onToggle={() => toggleTraining("other")}>
               <OtherActivityCard clientId={client.id} role="trainer" />
