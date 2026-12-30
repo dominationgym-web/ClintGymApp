@@ -387,6 +387,29 @@ export async function scheduleSuggestionBoxReminder(): Promise<void> {
   }
 }
 
+const FITNESS_TEST_ID = "fitness-test-over";
+
+/**
+ * Tells them time is up when they've left the app during a fitness test
+ * (GRIZZ, 2026-12-30). null takes it away again. Never asks for permission:
+ * nobody should answer a pop-up mid-test.
+ */
+export async function setFitnessTestEnd(at: number | null, machine = ""): Promise<void> {
+  const N = notifications();
+  if (!N) return;
+  try {
+    await N.cancelScheduledNotificationAsync(FITNESS_TEST_ID);
+    if (at === null || at <= Date.now() || !(await N.getPermissionsAsync()).granted) return;
+    await N.scheduleNotificationAsync({
+      identifier: FITNESS_TEST_ID,
+      content: { title: "⏱ Time's up! Stop.", body: `Open the app and put in your ${machine} distance now. You have 30 seconds.` },
+      trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: REMINDERS_CHANNEL },
+    });
+  } catch (e) {
+    console.warn("Couldn't schedule the end of the fitness test", e);
+  }
+}
+
 const CYCLE_NUDGE_ID = "cycle-tracker-nudge";
 // Sunday is 1, so Saturday is 7.
 const CYCLE_NUDGE_WEEKDAY = 7;

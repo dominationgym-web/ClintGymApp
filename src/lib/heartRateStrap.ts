@@ -108,6 +108,24 @@ export async function scanForStraps(onFound: (s: FoundStrap) => void, onProblem:
 
 export type StrapConnection = { disconnect: () => void };
 
+// The monitor connected right now, whichever part of the app connected it, and
+// anyone else who wants its readings (a fitness test while the ❤️ HR speedometer
+// has it): a second connection would cut off the first.
+let connected: FoundStrap | null = null;
+const listeners = new Set<(bpm: number) => void>();
+
+export function connectedStrap(): FoundStrap | null {
+  return connected;
+}
+
+/** Every reading from whichever monitor is connected. Returns a stop function. */
+export function onHeartRateReading(fn: (bpm: number) => void): () => void {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+
 /**
  * Connects and calls onHeartRate with each reading (about once a second).
  * onLost is called once if the strap drops out (out of range, battery, taken
@@ -133,6 +151,7 @@ export async function connectStrap(
     const dropped = () => {
       if (ended) return;
       ended = true;
+      if (connected === strap) connected = null;
       onLost();
     };
     const lost = m.onDeviceDisconnected(strap.id, dropped);
@@ -140,13 +159,17 @@ export async function connectStrap(
       if (error) return dropped();
       if (ended) return;
       const bpm = parseHeartRateBase64(ch?.value);
-      if (bpm != null) onHeartRate(bpm);
-      else onBlank?.();
+      if (bpm != null) {
+        onHeartRate(bpm);
+        listeners.forEach((l) => l(bpm));
+      } else onBlank?.();
     });
+    connected = strap;
     AsyncStorage.setItem(LAST_DEVICE_KEY, JSON.stringify(strap)).catch(() => undefined);
     return {
       disconnect: () => {
         ended = true;
+        if (connected === strap) connected = null;
         sub.remove();
         lost.remove();
         m.cancelDeviceConnection(strap.id).catch(() => undefined);
