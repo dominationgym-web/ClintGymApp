@@ -7,6 +7,20 @@ export const LEVELS: { level: StabilityLevel; label: string; weeks: number; icon
   { level: "advanced", label: "Advanced", weeks: 6, icon: "🔴", colour: "#EF4444" },
 ];
 
+// Off for the store launch (GRIZZ, 2026-12-31): Google Play files rehab
+// programs under medical apps, which need a company account. The programs stay
+// in the code; nobody can start one and clients don't see one. true brings
+// the level back (put the Rehab wording back in the guides too).
+export const REHAB_ON: boolean = false;
+
+/** The levels a trainer can pick from. */
+export const OFFERED_LEVELS = LEVELS.filter((l) => REHAB_ON || l.level !== "rehab");
+
+/** False for a Rehab program while Rehab is off. */
+export function levelOffered(level: StabilityLevel): boolean {
+  return OFFERED_LEVELS.some((l) => l.level === level);
+}
+
 export function levelInfo(level: StabilityLevel) {
   return LEVELS.find((l) => l.level === level)!;
 }

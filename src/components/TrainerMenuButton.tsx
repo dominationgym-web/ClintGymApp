@@ -123,8 +123,8 @@ export function useTrainerMenuItems(): MenuItem[] {
     // with every exercise's video for 1-on-1 coaching (named by GRIZZ, 2026-10-16).
     {
       ...STABILITY_MENU_ITEM,
-      title: "Stability & Rehab programming",
-      summary: "Rehab to advanced programs for ankle, knee, hip, core, shoulder, wrist and neck, with a video or examples online for every exercise.",
+      title: "Stability programming",
+      summary: "Beginner to advanced programs for ankle, knee, hip, core, shoulder, wrist and neck, with a video or examples online for every exercise.",
       route: "Stability",
       onPress: () => navigation.navigate("Stability"),
     },

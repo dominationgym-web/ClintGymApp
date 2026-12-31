@@ -946,7 +946,7 @@ function WorkoutPicker({
               extra={{
                 functional: (
                   <Text style={styles.stabilityNote}>
-                    Stability & Rehab programs run alongside the main program, not on calendar days. Give one from the
+                    Stability programs run alongside the main program, not on calendar days. Give one from the
                     Stability card under the program on this Training tab.
                   </Text>
                 ),

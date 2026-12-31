@@ -5,7 +5,7 @@ import { sectionsFor } from "@/lib/sections";
 import { useAuth } from "@/context/AuthContext";
 import MenuButton, { type MenuItem } from "@/components/MenuButton";
 import { SUGGESTION_BOX_MENU_ITEM } from "@/lib/suggestions";
-import { STABILITY_MENU_ITEM } from "@/lib/stability";
+import { levelOffered, STABILITY_MENU_ITEM } from "@/lib/stability";
 import { RECOVERY_MENU_ITEM } from "@/lib/recoveryActivities";
 import { supabase } from "@/lib/supabase";
 import { TIMER_MENU_ITEM } from "@/lib/timerWorkouts";
@@ -40,10 +40,10 @@ export function useClientMenuItems(recheck: Recheck): MenuItem[] {
     const check = () =>
       supabase
         .from("client_stability_programs")
-        .select("id", { count: "exact", head: true })
+        .select("level")
         .eq("client_id", client.id)
         .is("ended_at", null)
-        .then(({ count }) => setHasStability((count ?? 0) > 0));
+        .then(({ data }) => setHasStability((data ?? []).some((p) => levelOffered(p.level))));
     check();
     return recheck(check);
     // eslint-disable-next-line react-hooks/exhaustive-deps

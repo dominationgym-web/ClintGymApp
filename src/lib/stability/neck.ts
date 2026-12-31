@@ -95,7 +95,7 @@ export const NECK: StabilityAreaGuide = {
         "Repeat with the hand on the back of your head, then each side. Log the shortest of the four holds.",
       ],
       lossOfControl: "Stop when the head starts to move, you can't keep the same push, or the pain goes above 5/10.",
-      resistance: "Rehab: 2-3 out of 10 effort. Beginner: 4-5 out of 10. Intermediate: 6-7 out of 10. Never maximal.",
+      resistance: "Beginner: 4-5 out of 10. Intermediate: 6-7 out of 10. Never maximal.",
       easier: "Push more gently, or fewer directions.",
       harder: "Push a bit harder, then a band around the head.",
     },

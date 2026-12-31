@@ -16,6 +16,8 @@ import {
   findProgram,
   itemsFor,
   LEVELS,
+  levelOffered,
+  OFFERED_LEVELS,
   levelInfo,
   phaseFor,
   STABILITY_AREAS,
@@ -92,7 +94,7 @@ export default function StabilityScreen({ role = "client", initialArea }: { role
       .eq("client_id", client.id)
       .is("ended_at", null)
       .order("created_at");
-    setEnrollments(data ?? []);
+    setEnrollments((data ?? []).filter((p) => levelOffered(p.level)));
   }, [client, role]);
 
   useEffect(() => {
@@ -202,10 +204,10 @@ export default function StabilityScreen({ role = "client", initialArea }: { role
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <Text style={styles.heroIcon}>{STABILITY_MENU_ITEM.icon}</Text>
-          <Text style={styles.heroTitle}>{role === "trainer" ? "Stability & Rehab programming" : "Stability & injury prevention"}</Text>
+          <Text style={styles.heroTitle}>{role === "trainer" ? "Stability programming" : "Stability & injury prevention"}</Text>
           <Text style={styles.heroText}>
             {role === "trainer"
-              ? "28 programs from the ground up: 7 areas, each at Rehab, Beginner, Intermediate and Advanced. Browse them here, then give a client one on their Training tab."
+              ? "21 programs from the ground up: 7 areas, each at Beginner, Intermediate and Advanced. Browse them here, then give a client one on their Training tab."
               : "Programs from your coach to keep your joints strong and controlled. Do the short ⚡ version before a workout, or the full session to go deeper."}
           </Text>
         </View>
@@ -276,7 +278,7 @@ export default function StabilityScreen({ role = "client", initialArea }: { role
           ))}
         </Fold>
         <Fold title="Which level is right for me?" icon="🧭" open={fold === "choose"} onPress={() => toggle("choose")}>
-          {LEVELS.map((l) => (
+          {OFFERED_LEVELS.map((l) => (
             <Text key={l.level} style={styles.text}>
               <Text style={{ color: themeText(l.colour), fontWeight: "700" }}>{l.label}: </Text>
               {area.chooseLevel[l.level]}
@@ -296,7 +298,7 @@ export default function StabilityScreen({ role = "client", initialArea }: { role
         </Fold>
 
         <Text style={styles.section}>Choose your level</Text>
-        {LEVELS.map((l) => {
+        {OFFERED_LEVELS.map((l) => {
           const program = findProgram(step.area, l.level);
           return (
             <Pressable key={l.level} style={[styles.levelCard, { borderLeftColor: themeBorder(l.colour) }]} onPress={() => go({ kind: "level", area: step.area, level: l.level })}>

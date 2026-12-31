@@ -746,7 +746,7 @@ const RECOVERY: TrainerGuide = {
         {
           heading: "What's in and out of your scope",
           points: [
-            "In: training around a niggle, changing exercises and load, and running a Rehab stability program once there are no red flags or a professional has cleared training.",
+            "In: training around a niggle, and changing exercises and load, once there are no red flags or a professional has cleared training.",
             "Out: saying what the injury is, promising it's safe, or building a program around an injury nobody has assessed.",
             "Fresh injuries (the last 1-2 weeks) and anything after surgery: refer first. After surgery, the surgeon's or physio's protocol comes first.",
           ],
@@ -758,7 +758,7 @@ const RECOVERY: TrainerGuide = {
             "Pain above about 7 out of 10, or not improving after 2 weeks.",
             "Fever or feeling unwell with the pain, a hot red swollen joint, a history of cancer, or unexplained weight loss.",
             "Emergency: numbness around the groin or bottom, or new trouble with the bladder or bowel. Chest pain or breathlessness with arm or shoulder pain.",
-            "Each area's red flags are listed in Stability & Rehab programming.",
+            "Each area's red flags are listed in Stability programming.",
           ],
         },
         {

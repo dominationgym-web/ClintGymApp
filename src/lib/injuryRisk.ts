@@ -51,7 +51,7 @@ const RULES: Rule[] = [
 
 // Exercises the rehab programs themselves use for these areas (src/lib/stability):
 // loading them sensibly is part of getting better, so they only get a note.
-const REHAB_NOTE = "used in rehab: usually fine with a lighter load, shorter range or slower tempo";
+const REHAB_NOTE = "usually fine with a lighter load, shorter range or slower tempo";
 const NOTES: { area: StabilityArea; name: RegExp }[] = [
   { area: "knee", name: /step-up|step-down|split squat|wall sit/ },
   { area: "core", name: /back extension|hyperextension|superman|farmer|suitcase carry|wood chop/ },

@@ -12,6 +12,7 @@ import {
   findExercise,
   findProgram,
   LEVELS,
+  levelOffered,
   levelInfo,
   phaseFor,
   stabilityWeek,
@@ -147,7 +148,7 @@ export default function TrainerStabilityCard({
     ]);
   };
 
-  // New ones start from the calendar: tap a day, then Rehab (GRIZZ, 2026-10-20:
+  // New ones start from the calendar: tap a day, then Stability (GRIZZ, 2026-10-20:
   // one way in). This card follows the ones running.
   if (programs.length === 0) return null;
 
@@ -180,6 +181,11 @@ export default function TrainerStabilityCard({
                 {finished ? `Finished all ${program.weeks} weeks` : `Week ${week} of ${program.weeks}: ${phase.title}`}
                 {lastDate ? ` · last logged ${lastDate}` : " · nothing logged yet"}
               </Text>
+              {!levelOffered(p.level) && (
+                <Text style={styles.exLine}>
+                  Rehab programs are off for now, so {clientName} can't see this one. Move them up when they're ready, or stop it. Their logs are kept.
+                </Text>
+              )}
               {finished && <Text style={styles.exLine}>Finish test: {program.finishTest}</Text>}
               {phase.items.map((item) => {
                 const ex = findExercise(p.area, item.ex)!;
@@ -205,12 +211,12 @@ export default function TrainerStabilityCard({
                 );
               })}
               <View style={styles.actions}>
-                {finished && next && (
+                {(finished || !levelOffered(p.level)) && next && (
                   <Pressable style={styles.smallBtn} onPress={() => confirmStart(p.area, next.level)} disabled={busy}>
                     <Text style={styles.smallBtnText}>Move up to {next.label}</Text>
                   </Pressable>
                 )}
-                {finished && (
+                {finished && levelOffered(p.level) && (
                   <Pressable style={styles.smallBtn} onPress={() => confirmStart(p.area, p.level)} disabled={busy}>
                     <Text style={styles.smallBtnText}>Repeat it</Text>
                   </Pressable>

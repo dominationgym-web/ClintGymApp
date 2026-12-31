@@ -65,11 +65,11 @@ const FEATURES = [
     shot: "/img/trainers-recovery.webp",
     alt: "The Recovery page suggesting foam rolling and stretching after a hard week",
     tab: "Recovery",
-    title: "Recovery & Rehabilitation",
+    title: "Recovery",
     tagline: "Training is only half the equation.",
     lead: "Help clients recover, manage fatigue and stay consistent.",
     points: [
-      "Ready-made recovery and rehabilitation programmes.",
+      "Ready-made recovery and stability programmes.",
       "Track sleep, fatigue, soreness and reported pain.",
       "Suggest recovery activities and lighter training weeks.",
       "Monitor recovery alongside training progress.",

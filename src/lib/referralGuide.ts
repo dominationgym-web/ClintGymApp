@@ -85,7 +85,7 @@ export const REFERRAL_GUIDE: TrainerGuide = {
         {
           heading: "Refer before you train it",
           points: [
-            "Injury and pain: night or rest pain, numbness or tingling, swelling, pain after a fall, or not improving after 2 weeks. Full list: Recovery → Working with injured clients, and each area in Stability & Rehab programming.",
+            "Injury and pain: night or rest pain, numbness or tingling, swelling, pain after a fall, or not improving after 2 weeks. Full list: Recovery → Working with injured clients, and each area in Stability programming.",
             "Nutrition: diabetes on medication, kidney or liver disease, pregnancy or breastfeeding, eating disorder signs, under 18. Full list: Nutrition for coaches → Nutrition: when to refer.",
             "Women's health: no period for 3 months, a stress fracture, very heavy periods, constant tiredness, or symptoms of perimenopause. See Women's health → Iron and RED-S, and Perimenopause and menopause.",
             "Pregnant or just had a baby: training is usually good for them, but they need their doctor's or midwife's OK first.",

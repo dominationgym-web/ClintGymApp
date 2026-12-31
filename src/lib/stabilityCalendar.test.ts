@@ -4,7 +4,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 import { sameWeekdayUntil, stabilityCalendarMap, stabilityEndDate } from "@/lib/stabilityCalendar";
 
-const knee = { id: "k", area: "knee" as const, level: "rehab" as const, ended_at: null };
+const knee = { id: "k", area: "knee" as const, level: "intermediate" as const, ended_at: null };
 const core = { id: "c", area: "core" as const, level: "beginner" as const, ended_at: null };
 
 describe("stabilityCalendarMap", () => {
@@ -28,6 +28,11 @@ describe("stabilityCalendarMap", () => {
     ]);
     expect(map["2026-10-21"]).toEqual([{ programId: "c", label: "Core", done: true }]);
     expect(map["2026-10-22"]).toEqual([{ programId: "k", label: "Knee", done: false }]);
+  });
+
+  it("leaves out planned days of a Rehab program while that level is off", () => {
+    const rehab = { ...knee, level: "rehab" as const };
+    expect(stabilityCalendarMap([rehab], [{ stability_program_id: "k", day: "2026-10-20" }], [])).toEqual({});
   });
 
   it("drops days planned after a program was stopped, and unknown programs", () => {
