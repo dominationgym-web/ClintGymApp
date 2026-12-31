@@ -54,6 +54,7 @@ const FONT_CAP = 1.15;
 const PROBLEM_TEXT: Record<ScanProblem, string> = {
   not_here: "This needs the newest version of the app.",
   permission: "The app needs Bluetooth permission to find your monitor. Allow it in your phone's settings for Daily Evolution, then try again.",
+  old_android: "Heart rate monitors need Android 12 or newer. This phone has an older version of Android.",
   bluetooth_off: "Bluetooth is off. Turn it on in your phone's settings, then try again.",
   failed: "Couldn't search for monitors. Try again.",
 };

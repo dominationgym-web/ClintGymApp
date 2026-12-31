@@ -17,7 +17,7 @@ export const PROGRAM_GOALS: { key: GoalChoice; title: string; icon: string; summ
   { key: "sport", title: "Sport", icon: "⚡", summary: "Sports strength, power, speed, fight sports and off-season programs" },
   { key: "mobility", title: "Mobility & flexibility", icon: "🧘", summary: "Move better and loosen up" },
   { key: "longevity", title: "60+ Longevity", icon: "🌳", summary: "Strength, balance and independence for older adults" },
-  { key: "rehab", title: "Rehab", icon: "🛡️", summary: "Ankle, knee, hip, core, shoulder, wrist or neck" },
+  { key: "rehab", title: "Stability", icon: "🛡️", summary: "Ankle, knee, hip, core, shoulder, wrist or neck" },
   { key: "own", title: "Your programs", icon: "⭐", summary: "Programs you built" },
 ];
 

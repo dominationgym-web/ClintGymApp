@@ -29,7 +29,7 @@ import {
   suggestedSplit,
   toggleDay,
 } from "@/lib/trainingSplits";
-import { findArea, findProgram, LEVELS, levelInfo, STABILITY_AREAS } from "@/lib/stability";
+import { findArea, findProgram, levelInfo, OFFERED_LEVELS, STABILITY_AREAS } from "@/lib/stability";
 import RehabRedFlagCheck from "@/components/stability/RehabRedFlagCheck";
 import type { StabilityArea, StabilityLevel } from "@/lib/stability";
 import type { ExercisePlace } from "@/lib/exerciseFilter";
@@ -374,7 +374,7 @@ export default function PlanProgramModal({
       : type === "rehab"
         ? area
           ? `${findArea(area).title}: which level?`
-          : "Rehab & stability"
+          : "Stability"
         : type
           ? (PROGRAM_GOALS.find((g) => g.key === type)?.title ?? "Pick a program")
           : `Start on ${dayHeading(date)}`;
@@ -575,7 +575,7 @@ export default function PlanProgramModal({
             {type === "rehab" &&
               area &&
               !checkingFlags &&
-              LEVELS.map((l) => (
+              OFFERED_LEVELS.map((l) => (
                 <Pressable
                   key={l.level}
                   style={styles.program}

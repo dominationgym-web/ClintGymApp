@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { parseIsoDate, toIsoDate } from "@/lib/dates";
-import { findArea, findProgram } from "@/lib/stability";
+import { findArea, findProgram, levelOffered } from "@/lib/stability";
 import type { ClientStabilityDay, ClientStabilityProgram, StabilityLog } from "@/types/database";
 
 // Stability sessions on the calendar (0110, GRIZZ, 2026-10-18): days the
@@ -36,8 +36,9 @@ export function stabilityCalendarMap(
   };
   for (const l of logs) add(l.log_date, l.stability_program_id, true);
   for (const d of days) {
-    // Days planned after a program was stopped drop off the calendar.
+    // Days planned after a program was stopped, or of a level that's off, drop off the calendar.
     const p = byId.get(d.stability_program_id);
+    if (p && !levelOffered(p.level)) continue;
     if (p?.ended_at && d.day > toIsoDate(new Date(p.ended_at))) continue;
     add(d.day, d.stability_program_id, false);
   }

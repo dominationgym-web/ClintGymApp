@@ -476,7 +476,7 @@ function useStrap() {
       (s) => setFound((f) => [...f, s]),
       (p) => {
         setState("off");
-        Alert.alert("Couldn't look for monitors", p === "bluetooth_off" ? "Bluetooth is off. Turn it on, then try again." : p === "permission" ? "Allow Bluetooth for Daily Evolution in your phone's settings, then try again." : "Please try again.");
+        Alert.alert("Couldn't look for monitors", p === "bluetooth_off" ? "Bluetooth is off. Turn it on, then try again." : p === "permission" ? "Allow Bluetooth for Daily Evolution in your phone's settings, then try again." : p === "old_android" ? "Heart rate monitors need Android 12 or newer. This phone has an older version of Android." : "Please try again.");
       },
     );
   };

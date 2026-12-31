@@ -19,7 +19,7 @@ import type {
 
 export * from "./types";
 import { levelInfo } from "./common";
-export { LEVELS, levelInfo, PAIN_RULE, REHAB_REFER, STABILITY_BASICS } from "./common";
+export { LEVELS, levelInfo, levelOffered, OFFERED_LEVELS, REHAB_ON, PAIN_RULE, REHAB_REFER, STABILITY_BASICS } from "./common";
 export { stabilityAreasFor } from "./injuryMatch";
 
 // From the ground up, the order GRIZZ listed them.
@@ -29,7 +29,7 @@ export const STABILITY_MENU_ITEM = {
   key: "stability",
   title: "Stability & injury prevention",
   icon: "🛡️",
-  summary: "4-8 week programs for ankle, knee, hip, core, shoulder, wrist and neck: rehab to advanced.",
+  summary: "4-8 week programs for ankle, knee, hip, core, shoulder, wrist and neck: beginner to advanced.",
 };
 
 // Before a Rehab program starts, the trainer ticks that none of these apply

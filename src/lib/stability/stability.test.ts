@@ -6,6 +6,8 @@ import {
   findExercise,
   itemsFor,
   levelInfo,
+  levelOffered,
+  OFFERED_LEVELS,
   phaseFor,
   setsFor,
   STABILITY_AREAS,
@@ -193,5 +195,13 @@ describe("stabilityAreasFor", () => {
     expect(stabilityAreasFor("Upper back tight")).toEqual(["shoulder"]);
     expect(stabilityAreasFor("tennis elbow and a stiff neck")).toEqual(["wrist", "neck"]);
     expect(stabilityAreasFor("None", null, "")).toEqual([]);
+  });
+});
+
+describe("Rehab level, off for the store launch", () => {
+  it("can't be picked, but its programs still open for the trainer", () => {
+    expect(OFFERED_LEVELS.map((l) => l.level)).toEqual(["beginner", "intermediate", "advanced"]);
+    expect(levelOffered("rehab")).toBe(false);
+    expect(levelInfo("rehab").label).toBe("Rehab");
   });
 });
