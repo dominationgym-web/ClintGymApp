@@ -77,6 +77,9 @@ ${body}
 `;
 
 const ANDROID_APK = "https://expo.dev/artifacts/eas/x6HnF-QmRaiGzUt37Ld9aaukMnDaAiziABB7dAO1p1I.apk";
+// Google Play's closed test. Only people who join here count towards the 12
+// testers Google asks for, and only if their Google email is on the list.
+const PLAY_TEST = "https://play.google.com/apps/testing/com.dominationgym.consistentchange";
 
 const pages = {
   "index.html": homePage(escape, SITE),
@@ -104,20 +107,26 @@ ${PRIVACY_POLICY_SECTIONS.map((s) => `<h2>${escape(s.heading)}</h2>\n${paragraph
     "/delete-account",
     "How to delete your Daily Evolution account and all your data.",
   ),
-  // Short address to share the Android test app (GRIZZ, 2026-10-22). Point
-  // ANDROID_APK at each new preview build.
+  // Short address to share the Android app. Sends people to the Google Play
+  // test first (GRIZZ, 2026-12-31); the direct download stays as a fallback for
+  // anyone whose email isn't on the tester list yet.
   "android.html": page(
     "Get the Android app",
     `<h1>Get Daily Evolution for Android</h1>
-<p><a class="btn btn-gold" href="${ANDROID_APK}">Download the app</a></p>
+<p>Daily Evolution is on Google Play as a test. Joining takes about 2 minutes, and it helps us open the app to everyone.</p>
 <ol>
-<li>If you already have Daily Evolution, uninstall it first.</li>
-<li>Tap <strong>Download the app</strong> above, then open the downloaded file and tap <strong>Install</strong>. If your phone asks, allow installs from your browser.</li>
-<li>Open the app and sign in, or sign up with your trainer's code.</li>
+<li>Send your trainer the Google email you use on this phone, so you can be added.</li>
+<li>If you already have Daily Evolution, uninstall it first. Your information is saved in your account.</li>
+<li>Tap the button below, then tap <strong>Become a tester</strong>.</li>
+<li>Install the app from Google Play, open it and log in, or sign up with your trainer's code.</li>
+<li>Please keep it installed and use it for at least 2 weeks.</li>
 </ol>
+<p><a class="btn btn-gold" href="${PLAY_TEST}">Join on Google Play</a></p>
+<h2>Does Google say the app isn't available?</h2>
+<p>Your email hasn't been added yet, or your phone is using a different Google account. Ask your trainer to add the right email. If you need the app today, you can <a href="${ANDROID_APK}">download it directly</a> and join on Google Play later.</p>
 <p class="muted">iPhone? Ask your trainer for the TestFlight link.</p>`,
     "/android",
-    "Download the Daily Evolution coaching app for Android.",
+    "Get the Daily Evolution coaching app for Android on Google Play.",
   ),
   "support.html": page(
     "Support",
