@@ -4,7 +4,7 @@ import { Alert, AppState, Image, Text, View } from "react-native";
 import Pressable from "@/components/Pressable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "@/context/AuthContext";
-import { checkAppLockPin, getAppLock, useAppLock, useAppLockReady } from "@/lib/appLock";
+import { checkAppLockPin, forgetAppLock, getAppLock, getAppLockUser, setAppLocked, useAppLock, useAppLocked, useAppLockReady } from "@/lib/appLock";
 import { afterWrongPin, PIN_LENGTH, shouldLockAfterAway, waitSecondsLeft } from "@/lib/appLockRules";
 import { askBiometrics, biometricKind, biometricName, type BiometricKind } from "@/lib/biometrics";
 import { BRAND_GOLD } from "@/lib/brand";
@@ -21,16 +21,8 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
   const { role } = useAuth();
   const lock = useAppLock();
   const ready = useAppLockReady();
-  const [locked, setLocked] = useState(true);
-  const decided = useRef(false);
+  const locked = useAppLocked();
   const awaySince = useRef<number | null>(null);
-
-  // Opening the app: locked if the lock is on. Turning it on later doesn't lock you straight away.
-  useEffect(() => {
-    if (!ready || decided.current) return;
-    decided.current = true;
-    setLocked(getAppLock().enabled);
-  }, [ready]);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
@@ -43,16 +35,20 @@ export default function AppLockGate({ children }: { children: React.ReactNode })
         // Coming back from the mini speedometer window mid-session: locking
         // would end the heart rate session, so it stays open.
         if (hrSessionRunning()) return;
-        if (since != null && now.enabled && shouldLockAfterAway(Date.now() - since, now.delayMinutes)) setLocked(true);
+        if (since != null && now.enabled && shouldLockAfterAway(Date.now() - since, now.delayMinutes)) setAppLocked(true);
       }
     });
     return () => sub.remove();
   }, []);
 
   if (!ready) return null;
-  if (role && lock.enabled && locked) return <LockScreen onUnlock={() => setLocked(false)} />;
+  // Logging out from the lock screen: nothing shows while the account clears.
+  if (role && locked && !getAppLockUser()) return null;
+  if (role && lock.enabled && locked) return <LockScreen onUnlock={unlock} />;
   return <>{children}</>;
 }
+
+const unlock = () => setAppLocked(false);
 
 function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   const { signOut } = useAuth();
@@ -113,13 +109,26 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
     setTimeout(() => setPin(""), 250);
   };
 
+  // The lock is only cleared once they're really logged out (it can fail with
+  // no signal), so this never opens the app without the password.
+  const forgetAndLogOut = async () => {
+    const id = getAppLockUser();
+    await signOut();
+    if (!id) return;
+    if (getAppLockUser() === id) {
+      Alert.alert("Couldn't log out", "Check your internet connection and try again.");
+      return;
+    }
+    await forgetAppLock(id);
+  };
+
   const forgot = () =>
     Alert.alert(
       "Forgot your PIN?",
       "Log out, then sign in again with your email and password. Your PIN is cleared and you can set a new one in Settings. Nothing in your account is lost.",
       [
         { text: "Cancel", style: "cancel" },
-        { text: "Log out", style: "destructive", onPress: () => signOut() },
+        { text: "Log out", style: "destructive", onPress: forgetAndLogOut },
       ]
     );
 

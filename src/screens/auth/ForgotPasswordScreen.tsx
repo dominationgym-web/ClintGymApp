@@ -5,6 +5,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AuthStackParamList } from "@/navigation/types";
 import TextInput from "@/components/TextInput";
 import PasswordInput from "@/components/PasswordInput";
+import { setAppLocked } from "@/lib/appLock";
 import { supabase } from "@/lib/supabase";
 import { friendlyAlert, isNetworkError } from "@/lib/network";
 import { cleanResetCode, passwordProblem, resetCodeProblem } from "@/lib/passwordRules";
@@ -93,6 +94,8 @@ export default function ForgotPasswordScreen({ navigation, route }: Props) {
       Alert.alert(...codeAlert("Couldn't check the code", verified.error));
       return;
     }
+    // The emailed code proved it's them: no PIN on top of it.
+    setAppLocked(false);
     // They're logged in now, so the app may already be taking over this screen.
     const changed = await supabase.auth.updateUser({ password });
     setBusy(null);

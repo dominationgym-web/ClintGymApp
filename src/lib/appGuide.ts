@@ -289,7 +289,7 @@ export const CLIENT_APP_GUIDE: AppGuide = {
       where: "Search 🔍 and Menu ☰",
       points: [
         "Menu ☰ shows every topic as one short line, so you see them all at once. Tap a topic to open it.",
-        "❓ Help & settings (bottom of Menu ☰) holds How to use the app, Light or dark (Dark, Light or Match phone; you pick one the first time you open the app after signing up), 🔒 App lock (fingerprint, Face ID or a 4-digit PIN when the app opens; forgot the PIN? log out and sign in with your password), Notifications (which reminders you get) and your coach's Welcome.",
+        "❓ Help & settings (bottom of Menu ☰) holds How to use the app, Light or dark (Dark, Light or Match phone; you pick one the first time you open the app after signing up), 🔒 App lock (fingerprint, Face ID or a 4-digit PIN when the app opens; set it up once and it stays on after you log out; forgot the PIN? tap Forgot your PIN? on the lock screen and sign in with your password), Notifications (which reminders you get) and your coach's Welcome.",
         ...(SCREENSHOT_BLOCK_ON
           ? ["📵 Screenshots and screen recordings are switched off inside the app, to keep your details and your coach's programs private."]
           : []),
@@ -565,7 +565,7 @@ export const TRAINER_APP_GUIDE: AppGuide = {
       where: "Profile tab",
       points: [
         "Add your logo. Your clients see it in their app.",
-        "Your trainer code, your EFT details and your plan all live here. Settings holds tap-to-open headings: 👤 Your details (business name, phone, planning reminders), 💳 How your clients pay you (EFT details and proof-of-payment WhatsApp), 📏 Metric or Imperial, 🔒 App lock (fingerprint, Face ID or a 4-digit PIN when the app opens, and again after it's been closed for 1, 5 or 15 minutes; on the laptop it's the PIN; forgot the PIN? tap Forgot your PIN?, log out and sign in with your password), 🌗 Light or dark (Dark, Light or Match phone, first picked straight after signing up) and ⚙️ Account (change your password, log out). Your trainer code is also your referral code: clients type it to join you, and a trainer who signs up with it counts as your referral.",
+        "Your trainer code, your EFT details and your plan all live here. Settings holds tap-to-open headings: 👤 Your details (business name, phone, planning reminders), 💳 How your clients pay you (EFT details and proof-of-payment WhatsApp), 📏 Metric or Imperial, 🔒 App lock (fingerprint, Face ID or a 4-digit PIN when the app opens, and again after it's been closed for 1, 5 or 15 minutes; on the laptop it's the PIN; set it up once on each phone or laptop and it stays on after you log out; forgot the PIN? tap Forgot your PIN?, log out and sign in with your password), 🌗 Light or dark (Dark, Light or Match phone, first picked straight after signing up) and ⚙️ Account (change your password, log out). Your trainer code is also your referral code: clients type it to join you, and a trainer who signs up with it counts as your referral.",
         ...(SCREENSHOT_BLOCK_ON
           ? ["📵 Screenshots and screen recordings are blocked inside the app on phones, for you and your clients, so client details, money and your programs can't be captured. On Android the screen shows black in a screenshot; on iPhone it comes out blank."]
           : []),
