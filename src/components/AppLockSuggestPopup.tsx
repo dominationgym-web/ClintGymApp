@@ -23,9 +23,9 @@ export default function AppLockSuggestPopup() {
     if (!approved || lock.enabled) return;
     let cancelled = false;
     // A moment after opening, so the trainer's other first-day pop-ups go first.
-    const t = setTimeout(async () => {
-      if (cancelled || (await appLockSuggested()) || popupOpen("appLock")) return;
-      if (!cancelled) setVisible(true);
+    const t = setTimeout(() => {
+      if (cancelled || appLockSuggested() || popupOpen("appLock")) return;
+      setVisible(true);
     }, 4000);
     return () => {
       cancelled = true;

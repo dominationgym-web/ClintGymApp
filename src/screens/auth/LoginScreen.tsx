@@ -4,6 +4,7 @@ import Pressable from "@/components/Pressable";
 import TextInput from "@/components/TextInput";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import type { AuthStackParamList } from "@/navigation/types";
+import { setAppLocked } from "@/lib/appLock";
 import { supabase } from "@/lib/supabase";
 import { friendlyAlert } from "@/lib/network";
 import PasswordInput from "@/components/PasswordInput";
@@ -50,6 +51,8 @@ export default function LoginScreen({ navigation, route }: Props) {
       } else Alert.alert(...friendlyAlert("Couldn't sign in", error));
       return;
     }
+    // They just typed their password: no PIN on top of it.
+    setAppLocked(false);
     // A login with no client or trainer details means sign-up was cut off
     // before it finished. Say so, instead of leaving them on this page.
     const userId = data.user?.id;

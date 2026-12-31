@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ActivityIndicator, Alert, Text } from "react-native";
 import Pressable from "@/components/Pressable";
 import { useAuth } from "@/context/AuthContext";
+import { forgetAppLock, getAppLockUser } from "@/lib/appLock";
 import { supabase } from "@/lib/supabase";
 import { themeText, themedStyles } from "@/lib/theme";
 
@@ -19,7 +20,9 @@ export default function DeleteAccountButton() {
       const { error } = await supabase.functions.invoke("delete-account", { method: "POST" });
       if (error) throw error;
       // The account is gone, so this just clears it off the phone.
+      const id = getAppLockUser();
       await signOut();
+      if (id) await forgetAppLock(id);
     } catch (err) {
       // The function explains refusals it means (e.g. a trainer who still has
       // clients); anything else is most likely the connection.

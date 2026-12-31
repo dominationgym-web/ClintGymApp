@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { clearAppLockOnSignOut } from "@/lib/appLock";
+import { setAppLockUser } from "@/lib/appLock";
 import { AppState } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -91,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
+      setAppLockUser(data.session?.user.id ?? null);
       setSession(data.session);
       if (data.session?.user.id) {
         loadProfile(data.session.user.id).finally(() => setLoading(false));
@@ -100,6 +101,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      // Before the profile loads, so their lock is up before any page shows.
+      setAppLockUser(newSession?.user.id ?? null);
       setSession(newSession);
       if (newSession?.user.id && newSession.user.id === loadedUserId.current) {
         // Hourly token refresh, or the same user again: reload quietly. The
@@ -183,9 +186,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await unregisterForCoachMessages();
     // The calendar widget goes blank and its key stops working.
     await forgetCalendarWidget();
+    // The app lock stays saved for this person, so they set it up only once.
     await supabase.auth.signOut();
-    // The next person signs in with a password and sets their own PIN.
-    await clearAppLockOnSignOut();
   };
 
   const value = useMemo(
