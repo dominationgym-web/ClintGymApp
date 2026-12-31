@@ -45,6 +45,12 @@ export function strapSupported(): boolean {
   return loadManager() != null;
 }
 
+/** Android 10 and 11 only find Bluetooth monitors with exact location. */
+function needsExactLocation(): boolean {
+  const version = Number(Platform.Version);
+  return Platform.OS === "android" && (version === 29 || version === 30);
+}
+
 async function askPermission(): Promise<boolean> {
   if (Platform.OS !== "android") return true;
   const version = typeof Platform.Version === "number" ? Platform.Version : Number(Platform.Version);
@@ -56,7 +62,11 @@ async function askPermission(): Promise<boolean> {
       ]);
       return Object.values(got).every((v) => v === PermissionsAndroid.RESULTS.GRANTED);
     }
-    const got = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+    // Before Android 12 a Bluetooth search counts as location: approximate is
+    // enough up to Android 9, Android 10 and 11 want exact location. Store
+    // builds leave exact location out (Google Play's rule from 27 Jan 2027).
+    const { ACCESS_FINE_LOCATION, ACCESS_COARSE_LOCATION } = PermissionsAndroid.PERMISSIONS;
+    const got = await PermissionsAndroid.request(needsExactLocation() ? ACCESS_FINE_LOCATION : ACCESS_COARSE_LOCATION);
     return got === PermissionsAndroid.RESULTS.GRANTED;
   } catch {
     return false;
@@ -64,7 +74,7 @@ async function askPermission(): Promise<boolean> {
 }
 
 export type FoundStrap = { id: string; name: string };
-export type ScanProblem = "not_here" | "permission" | "bluetooth_off" | "failed";
+export type ScanProblem = "not_here" | "permission" | "old_android" | "bluetooth_off" | "failed";
 
 /**
  * Looks for heart rate straps and watches nearby. Calls onFound for each one
@@ -78,7 +88,7 @@ export async function scanForStraps(onFound: (s: FoundStrap) => void, onProblem:
     return none;
   }
   if (!(await askPermission())) {
-    onProblem("permission");
+    onProblem(needsExactLocation() ? "old_android" : "permission");
     return none;
   }
   const state = await m.state().catch(() => "Unknown");
