@@ -45,8 +45,8 @@ export function strapSupported(): boolean {
   return loadManager() != null;
 }
 
-async function askPermission(): Promise<boolean> {
-  if (Platform.OS !== "android") return true;
+async function askPermission(): Promise<"ok" | "permission" | "old_android"> {
+  if (Platform.OS !== "android") return "ok";
   const version = typeof Platform.Version === "number" ? Platform.Version : Number(Platform.Version);
   try {
     if (version >= 31) {
@@ -54,17 +54,26 @@ async function askPermission(): Promise<boolean> {
         PermissionsAndroid.PERMISSIONS.BLUETOOTH_SCAN,
         PermissionsAndroid.PERMISSIONS.BLUETOOTH_CONNECT,
       ]);
-      return Object.values(got).every((v) => v === PermissionsAndroid.RESULTS.GRANTED);
+      return Object.values(got).every((v) => v === PermissionsAndroid.RESULTS.GRANTED) ? "ok" : "permission";
     }
-    const got = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
-    return got === PermissionsAndroid.RESULTS.GRANTED;
+    // Android 10 and 11 only find Bluetooth devices with exact location, which
+    // the app no longer asks for (Google Play's January 2027 location rule).
+    // Apps built before that still have it, so it is tried first. Android 9
+    // and older are fine with approximate location.
+    const wanted =
+      version >= 29
+        ? PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+        : PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION;
+    const got = await PermissionsAndroid.request(wanted);
+    if (got === PermissionsAndroid.RESULTS.GRANTED) return "ok";
+    return version >= 29 ? "old_android" : "permission";
   } catch {
-    return false;
+    return "permission";
   }
 }
 
 export type FoundStrap = { id: string; name: string };
-export type ScanProblem = "not_here" | "permission" | "bluetooth_off" | "failed";
+export type ScanProblem = "not_here" | "permission" | "old_android" | "bluetooth_off" | "failed";
 
 /**
  * Looks for heart rate straps and watches nearby. Calls onFound for each one
@@ -77,8 +86,9 @@ export async function scanForStraps(onFound: (s: FoundStrap) => void, onProblem:
     onProblem("not_here");
     return none;
   }
-  if (!(await askPermission())) {
-    onProblem("permission");
+  const allowed = await askPermission();
+  if (allowed !== "ok") {
+    onProblem(allowed);
     return none;
   }
   const state = await m.state().catch(() => "Unknown");

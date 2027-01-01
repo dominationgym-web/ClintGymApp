@@ -52,6 +52,7 @@ const FONT_CAP = 1.15;
 const PROBLEM_TEXT: Record<ScanProblem, string> = {
   not_here: "This needs the newest version of the app.",
   permission: "The app needs Bluetooth permission to find your monitor. Allow it in your phone's settings for Daily Evolution, then try again.",
+  old_android: "Finding a monitor needs Android 12 or newer, and this phone is on an older version. If your phone offers a software update, install it and try again.",
   bluetooth_off: "Bluetooth is off. Turn it on in your phone's settings, then try again.",
   failed: "Couldn't search for monitors. Try again.",
 };

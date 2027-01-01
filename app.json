@@ -42,6 +42,9 @@
         "android.permission.health.READ_DISTANCE",
         "android.permission.health.READ_SLEEP",
         "android.permission.health.READ_STEPS"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION"
       ]
     },
     "web": {
