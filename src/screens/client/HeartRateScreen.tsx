@@ -338,7 +338,7 @@ export function HeartRateSession({
       minutes: Math.max(1, Math.round(tally.seconds / 60)),
       avg_hr: avg,
       effort: target.key === "calories" || target.key === "speed" ? "hard" : target.key === "fat" || target.key === "recover" ? "easy" : "moderate",
-      notes: `❤️ ${clock(tally.inZoneSeconds)} in ${target.name} (${Math.round(share * 100)}% of the time) · ~${Math.round(tally.kcal)} kcal · ~${Math.round(tally.fatG)} g fat`,
+      notes: `❤️ ${clock(tally.inZoneSeconds)} in ${target.name} (${Math.round(share * 100)}% of the time) · ~${Math.round(tally.kcal)} calories · ~${Math.round(tally.fatG)} g fat`,
     });
     setSaving(false);
     if (error) Alert.alert("Couldn't save the session", error.message);
@@ -555,7 +555,7 @@ export function HeartRateSession({
           <Text style={styles.sub}>in {target.name}</Text>
           <View style={[styles.stats, { marginTop: 24, alignSelf: "stretch" }]}>
             <Stat value={clock(tally.seconds)} label="total" />
-            <Stat value={`~${Math.round(tally.kcal)}`} label="kcal" />
+            <Stat value={`~${Math.round(tally.kcal)}`} label="calories" />
             <Stat value={grams(tally.fatG)} label="fat burned" green />
           </View>
           {tally.seconds < 60 && <Text style={styles.helper}>Under a minute, so it wasn't saved.</Text>}
@@ -635,7 +635,7 @@ export function HeartRateSession({
       <View style={styles.stats}>
         <Stat value={clock(tally.inZoneSeconds)} label="in zone" green />
         <Stat value={grams(tally.fatG)} label="fat burned" green />
-        <Stat value={`~${Math.round(tally.kcal)}`} label="kcal" />
+        <Stat value={`~${Math.round(tally.kcal)}`} label="calories" />
       </View>
       {miniWindowSupported() && (
         <Pressable style={styles.mini} onPress={enterMiniWindow} accessibilityRole="button">

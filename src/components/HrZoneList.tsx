@@ -53,7 +53,7 @@ export default function HrZoneList({
                   <View style={[styles.bar, styles.fatBar, { width: `${((z.fat30 ?? 0) / maxFat) * 100}%` }]} />
                 </View>
                 <Text style={styles.numbers}>
-                  ~{z.kcal30} kcal · <Text style={styles.fatText}>~{z.fat30} g fat</Text>
+                  ~{z.kcal30} calories · <Text style={styles.fatText}>~{z.fat30} g fat</Text>
                 </Text>
               </View>
             )}
@@ -76,6 +76,6 @@ const styles = themedStyles({
   bar: { height: 7, borderRadius: 4 },
   kcalBar: { backgroundColor: "#CBD5E1" },
   fatBar: { backgroundColor: "#22C55E" },
-  numbers: { color: "#F1F5F9", fontSize: 12, fontWeight: "700", width: 130, textAlign: "right" },
+  numbers: { color: "#F1F5F9", fontSize: 12, fontWeight: "700", width: 166, textAlign: "right" },
   fatText: { color: "#22C55E" },
 });
